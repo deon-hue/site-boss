@@ -64,10 +64,12 @@ svg{display:block;width:100%;height:auto;background:#1e4e8c;border-radius:9px;ma
 #panel>.opts:not(.two):not(.three):not(:has(small)):has(button:nth-child(3)){grid-template-columns:1fr 1fr}
 .two,.three{gap:6px;margin-bottom:6px}.row{padding:3px 0;font-size:15px}.tot{font-size:23px;padding:2px 0}.go{min-height:46px;font-size:17px;padding:6px 12px}.tabs{margin-bottom:8px}
 .top{padding:4px 10px}#nav{min-height:30px}#nav li{padding:5px 3px}.bid{padding:4px 9px;margin-bottom:3px;font-size:15px}.bid small{font-size:13px}.sign{padding:8px 12px;font-size:32px}.sign svg{width:52px}}
+#cv{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#cv.drag{cursor:grabbing}#dock,header{touch-action:manipulation}
+#whole{position:fixed;z-index:1;right:10px;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}#whole[hidden]{display:none}
 </style></head><body>
 <canvas id="cv" role="img" aria-label="Animated building site"></canvas>
 <header><div class="top"><b id="firmName"></b><dl><div><dt id="t1"></dt><dd id="h1"></dd></div><div><dt id="t2"></dt><dd id="h2"></dd></div><div><dt id="t3"></dt><dd id="h3"></dd></div></dl><button id="speed" class="tool" aria-pressed="false" aria-label="Double speed">2×</button><button id="sound" class="tool" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9q2 3 0 6M18.5 6.5q4 5.500 0 11" /><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button></div><ol id="nav" aria-label="Job progress"></ol></header>
-<div id="dock"><button id="peek" aria-expanded="true" aria-controls="panel"><span id="upnext"></span><b id="peekt"></b></button><main id="panel" aria-live="polite"></main></div>
+<button id="whole" hidden></button><div id="dock"><button id="peek" aria-expanded="true" aria-controls="panel"><span id="upnext"></span><b id="peekt"></b></button><main id="panel" aria-live="polite"></main></div>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),panel=$('panel');
@@ -178,11 +180,13 @@ function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=9;
+const BUILD=10;
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
-function shutDock(v){dock.classList.toggle('shut',v);$('peek').setAttribute('aria-expanded',!v);$('peekt').textContent=v?S.stage==='town'?'Show the menu':'Show the question':S.stage==='town'?'See the town':'See the site'}
+let knows=false;const say=()=>{$('upnext').textContent=dock.classList.contains('shut')&&!knows?matchMedia('(pointer:coarse)').matches?'Pinch to zoom, drag to move':'Scroll to zoom, drag to move':upnext()};
+function learnt(){if(!knows){knows=true;say()}}
+function shutDock(v){dock.classList.toggle('shut',v);$('peek').setAttribute('aria-expanded',!v);queueMicrotask(say);$('peekt').textContent=v?S.stage==='town'?'Show the menu':'Show the question':S.stage==='town'?'See the town':'See the site'}
 $('peek').onclick=()=>shutDock(!dock.classList.contains('shut'));
 const NEXT={meet:'price the job',quote:'plan the build',plan:'clear the site',dig:'inspection, then concrete',pour:'walls up to DPC',floor:'walls up to the roof',shell:'the roof',roof:'work inside',inside:'hand over the keys',done:'pick another job'};
 const upnext=()=>S.stage==='town'?!C.name?'First: name your firm':!ready()?'First: buy a van and tools':'Next: win a job':'Next: '+(S.stage==='plan'&&S.order.length<8?'choose your crew':S.stage==='plan'&&!S.way?'sort out access':S.stage==='dig'&&S.clr<2?'dig the footings':NEXT[S.stage]);
@@ -514,7 +518,7 @@ function jam(id,done){V.jam=true;V.bubble=[{main:'BEEEEP! Move it!',school:'Mind
   cul0:['The lorry’s stuck','There’s a car parked in the turning circle, and the owner is at work.',[['Knock on doors until you find the keys, £80','Waiting time for the lorry',pay(80)],['Reverse all the way back out','It clips a garden wall. £260.',pay(260,0,-.2)]]],
   cul1:['Stuck again','The concrete lorry can’t turn, and now half the street is blocked in.',[['Go round and ask everybody nicely, £120','Waiting time, and you should have done it sooner',pay(120)],['Drive over the grass in the middle','Quick. £350 to put the turf back, and the street isn’t happy.',pay(350,0,-.4)]]]}[id];
  card(c[0],c[1],c[2])}
-function take(i){S=fresh(i);cam.c=0;go('meet')}
+function take(i){S=fresh(i);cam.c=0;Z.k=1;Z.x=Z.y=0;go('meet')}
 // The market price for the job as the customer described it, and what each rival asks
 const market=()=>{const o=[S.roof,S.doors,S.frame];Object.assign(S,J().want);const c=cost()-allow()+(shut()?1800:0);[S.roof,S.doors,S.frame]=o;return c};
 const rivals=()=>RIVALS.map((x,i)=>({n:x[0],r:x[1],p:Math.round(market()*S.rv[i]/50)*50}));
@@ -545,13 +549,29 @@ async function scoop(){const[x,y,a,hx,hy]=spot(S.dug),x0=V.dx,y0=V.dy,a0=V.da;co
  let sw=Math.atan2(hy-y,hx-x)-a;sw=Math.atan2(Math.sin(sw),Math.cos(sw));
  await tween(420,t=>{V.cyc=1+t;V.da=a+sw*ease(t)});snd.tip();await tween(200,t=>V.cyc=2+t);
  await tween(320,t=>{V.cyc=-1;V.da=a+sw*(1-ease(t))})}
-function go(s){token++;if(s==='town'||S.stage==='town')cam.c=0;S.stage=s;V=view();settle();enter()}
+function go(s){token++;if(s==='town'||S.stage==='town'){cam.c=0;Z.k=1;Z.x=Z.y=0}else if(s!==S.stage)Z.back=true;S.stage=s;V=view();settle();enter()}
 $('speed').onclick=e=>{fast=!fast;e.currentTarget.setAttribute('aria-pressed',fast)};
-cv.onclick=e=>{if(S.stage!=='town')return;for(const i of pins){const q=PINS[i];if(q&&Math.hypot(q[0]-e.clientX,q[1]-e.clientY)<48)return take(i)}};
+cv.onclick=e=>{if(S.stage!=='town'||moved)return;for(const i of pins){const q=PINS[i];if(q&&Math.hypot(q[0]-e.clientX,q[1]-e.clientY)<48)return take(i)}};
 const PINS={};
 
 /* ---------- isometric drawing ---------- */
 let W,H,c=20,ox=0,oy=0,T=0;const cam={x:5,y:8,c:0};
+// The player's own zoom and drag, on top of the game's camera. k is the zoom, x and y the drag in pixels.
+const Z={k:1,x:0,y:0,cx:0,cy:0,fw:1,fh:1,back:false},fingers=new Map();let moved=false,tapAt=0,tapX=0,tapY=0;
+function hold(){const a=Z.fw*(Z.k-.5)/2,b=Z.fh*(Z.k-.5)/2;Z.x=Math.max(-a,Math.min(a,Z.x));Z.y=Math.max(-b,Math.min(b,Z.y))}
+// Whatever was under the first point ends up under the second, zoomed by f
+function zoomTo(ax,ay,bx,by,f){const k=Math.max(1,Math.min(6,Z.k*f)),u=(ax-Z.cx-Z.x)/Z.k,v=(ay-Z.cy-Z.y)/Z.k;Z.back=false;Z.k=k;Z.x=bx-Z.cx-u*k;Z.y=by-Z.cy-v*k;hold()}
+const grip=()=>{const f=[...fingers.values()].slice(0,2),n=f.length;return{x:f.reduce((a,p)=>a+p.x,0)/n,y:f.reduce((a,p)=>a+p.y,0)/n,d:n>1?Math.hypot(f[0].x-f[1].x,f[0].y-f[1].y):0}};
+const pageZoomed=()=>(window.visualViewport?.scale||1)>1.02;
+window.visualViewport?.addEventListener('resize',()=>{cv.style.touchAction=pageZoomed()?'auto':'none'});
+cv.onpointerdown=e=>{if(e.button||pageZoomed())return;if(!fingers.size)moved=false;else moved=true;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}};
+cv.onpointermove=e=>{const p=fingers.get(e.pointerId);if(!p)return;if(!moved){if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<8)return;moved=true;p.x=p.sx;p.y=p.sy}
+ const a=grip();p.x=e.clientX;p.y=e.clientY;const b=grip();cv.classList.add('drag');zoomTo(a.x,a.y,b.x,b.y,a.d>10&&b.d>10?b.d/a.d:1);learnt()};
+cv.onpointerup=cv.onpointercancel=e=>{if(!fingers.delete(e.pointerId))return;if(!fingers.size)cv.classList.remove('drag');if(moved||e.type!=='pointerup')return;
+ const n=performance.now();if(n-tapAt<320&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<30){tapAt=0;zoomTo(e.clientX,e.clientY,e.clientX,e.clientY,2);learnt()}else{tapAt=n;tapX=e.clientX;tapY=e.clientY}};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(e.clientX,e.clientY,e.clientX,e.clientY,Math.exp(-Math.max(-60,Math.min(60,e.deltaMode?e.deltaY*20:e.deltaY))*(e.ctrlKey?.012:.004)));learnt()},{passive:false});
+$('whole').onclick=()=>{Z.back=true};
+
 let tx=0,ty=0;const P=(x,y,z=0)=>[ox+(x+tx-y-ty)*c,oy+(x+tx+y+ty)*c/2-z*c];
 const memo={};function sh(h,f){const k=h+f.toFixed(2);return memo[k]??=`rgb(${[1,3,5].map(i=>Math.min(255,parseInt(h.slice(i,i+2),16)*f|0))})`}
 function poly(pts,fill,stroke,lw=1){g.beginPath();pts.forEach((p,i)=>{const q=P(...p);i?g.lineTo(...q):g.moveTo(...q)});g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}}
@@ -773,13 +793,16 @@ function town(){const at=(x,y,f)=>{tx=x;ty=y;f();tx=ty=0};
  front(-1,14,8,'#d9c8a6','#8a4b3a','#3b5d74');hedge(9,13.6,4);school(13.5,14);at(37,10.5,yard);
  car(lane(0,1,2,-2,70),24.4,0,COL[1]);car(5,26.3,0,COL[2]);car(38,26.3,0,COL[3]);for(let i=0;i<4;i++)walker(lane(i,4,.9,0,34),27.9,i,i%2?.7:1);
  lot(3);lot(4);lot(0);house(52,32,8,4,4.6,'#d9c8a6','#8a4b3a');tree(15.2,42,1.1);tree(33,42,1.2,'#5e9440');
- pins.forEach(i=>{const q=PINS[i];if(!q)return;const y=q[1]+(still?0:Math.sin(T*3+i)*4),s=JOBS[i].who;g.font='700 16px Barlow,sans-serif';const w=g.measureText(s).width+22;q[0]=Math.max(w/2+6,Math.min(W-w/2-6,q[0]));g.fillStyle='#cddc29';g.strokeStyle='#22261c';g.lineWidth=2;g.beginPath();g.roundRect(q[0]-w/2,y-17,w,32,9);g.fill();g.stroke();g.beginPath();g.moveTo(q[0]-6,y+14);g.lineTo(q[0],y+25);g.lineTo(q[0]+6,y+14);g.fill();g.stroke();g.fillRect(q[0]-5,y+11,10,4);g.fillStyle='#22261c';g.textBaseline='middle';g.fillText(s,q[0]-w/2+11,y)})}
+ pins.forEach(i=>{const q=PINS[i];if(!q)return;const y=q[1]+(still?0:Math.sin(T*3+i)*4),s=JOBS[i].who;g.font='700 16px Barlow,sans-serif';const w=g.measureText(s).width+22;if(Z.k===1&&!Z.x)q[0]=Math.max(w/2+6,Math.min(W-w/2-6,q[0]));g.fillStyle='#cddc29';g.strokeStyle='#22261c';g.lineWidth=2;g.beginPath();g.roundRect(q[0]-w/2,y-17,w,32,9);g.fill();g.stroke();g.beginPath();g.moveTo(q[0]-6,y+14);g.lineTo(q[0],y+25);g.lineTo(q[0]+6,y+14);g.fill();g.stroke();g.fillRect(q[0]-5,y+11,10,4);g.fillStyle='#22261c';g.textBaseline='middle';g.fillText(s,q[0]-w/2+11,y)})}
 function frame(now){dock.classList.toggle('more',panel.scrollHeight-panel.scrollTop-panel.clientHeight>14);const dt=Math.min(.05,(now-last)/1000);last=now;if(!still)T+=dt;soundFrame(dt);
  const r=devicePixelRatio||1,w=innerWidth,h=innerHeight;if(cv.width!==(w*r|0)||cv.height!==(h*r|0)){cv.width=w*r;cv.height=h*r}W=w;H=h;g.setTransform(r,0,0,r,0,0);
  const wide=W>=900||H<=500&&W>H,x0=wide?dockR():0,y0=document.querySelector('header').offsetHeight,y1=wide?H:Math.max(220,dock.offsetTop),fw=W-x0,fh=y1-y0;
  const near={town:[17,15,84],meet:side()?[8.5,4,22]:[5.5,-1,29],quote:[6,5,20],plan:side()?[8,7,26]:[5.5,1,30],dig:V.truck?side()?[9,7,25]:[5.5,1,31]:[4.5,8.6,18],pour:side()?[9.5,8,24]:[5.5,1.5,29],floor:[5,7.4,13],shell:[5.5,7,16],roof:[5.5,6.5,18],inside:[5,6.6,11.5],done:[6.5,6.5,18]}[V.truck&&!['town','pour'].includes(S.stage)?'dig':S.stage];
  const tc=Math.min(fw/near[2],fh/(near[2]*.62)),e=cam.c?1-Math.pow(.03,dt):1;cam.x+=(near[0]-cam.x)*e;cam.y+=(near[1]-cam.y)*e;cam.c+=(tc-cam.c)*e;c=cam.c;
  ox=x0+fw/2-(cam.x-cam.y)*c;oy=y0+fh*.56-(cam.x+cam.y)*c/2+c;
+ Z.cx=x0+fw/2;Z.cy=y0+fh/2;Z.fw=fw;Z.fh=fh;if(Z.back){const q=still?0:Math.pow(.002,dt);Z.k=1+(Z.k-1)*q;Z.x*=q;Z.y*=q;if(Z.k<1.01&&Math.hypot(Z.x,Z.y)<1){Z.k=1;Z.x=Z.y=0;Z.back=false}}else hold();
+ c*=Z.k;ox=Z.cx+(ox-Z.cx)*Z.k+Z.x;oy=Z.cy+(oy-Z.cy)*Z.k+Z.y;
+ const wb=$('whole'),off=Z.k>1.02||Math.hypot(Z.x,Z.y)>12;if(wb.hidden===off){wb.hidden=!off;wb.textContent=S.stage==='town'?'Whole town':'Whole site'}wb.style.top=y0+10+'px';
  ground();if(S.stage==='town'){town();requestAnimationFrame(frame);return}street();
  const st=STAGES.findIndex(s=>s[0]===S.stage);
  if(st>=3&&st<9&&(st>3||S.clr)){const l=tight()?-.2:-1.8,q=terr()?10.2:tight()?10.4:10.8;flat(l,5,q-l,9.5,0,'#b08a57');flat(l+.4,5.2,q-l-.9,8.6,0,'#a67f4d')}
