@@ -56,9 +56,9 @@ svg{display:block;width:100%;height:auto;background:#1e4e8c;border-radius:9px;ma
 .hire{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.hire small{display:block;color:var(--soft);font-size:14px;line-height:1.35}.acts{flex:none;display:grid;gap:5px;width:104px}.acts button{min-height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--lime);color:var(--ink);font:600 14px/1.15 Barlow,sans-serif;cursor:pointer;padding:4px}.acts button:disabled{background:#fff}.acts [data-f]{background:#fff}
 .bid{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:7px;margin-bottom:4px;background:#f1f2ea}.bid small{display:block;font-size:14px;color:var(--soft)}.bid.me{background:var(--lime)}.bid.me small{color:var(--ink)}.bid b{font-variant-numeric:tabular-nums}
 .row>b{flex:none}.tot:has(output){box-shadow:0 14px 0 #fff}.go{z-index:1}
-@media(max-height:500px) and (orientation:landscape){.sign{padding:5px 10px;font-size:26px;margin-bottom:8px}.sign svg{width:40px}.sign small{display:none}.tot{font-size:21px}.go{min-height:44px;margin-top:8px;padding:5px 12px}.opts{gap:6px}.opts button{min-height:44px;padding:6px 11px;font-size:15px}.opts small{font-size:13px}#panel p{font-size:15px;line-height:1.32}}
+@media(max-height:500px) and (orientation:landscape){.row:has(~.gauge){display:none}.gauge{height:26px}.sign{padding:5px 10px;font-size:26px;margin-bottom:8px}.sign svg{width:40px}.sign small{display:none}.tot{font-size:21px}.go{min-height:44px;margin-top:8px;padding:5px 12px}.opts{gap:6px}.opts button{min-height:44px;padding:6px 11px;font-size:15px}.opts small{font-size:13px}#panel p{font-size:15px;line-height:1.32}}
 /* Phones held upright: the picture comes first, so the question box is small and tight */
-@media(max-width:600px) and (orientation:portrait){#dock{left:8px;right:8px;bottom:8px;max-height:43%}#dock:has(.sign){max-height:66%}#dock:has(#cont){max-height:52%}#peek{padding:0 12px;font-size:14px}
+@media(max-width:600px) and (orientation:portrait){#dock{left:8px;right:8px;bottom:8px;max-height:43%}#dock:has(.sign){max-height:66%}#dock:has(#cont){max-height:52%}#dock:has(.gauge){max-height:60%}#peek{padding:0 12px;font-size:14px}
 #panel{padding:10px 12px;display:flex;flex-direction:column}#panel>*{flex:none}#panel>.say,#panel>div:has(>.bar){order:2}#panel>.go{order:3;margin-top:8px}
 #panel h1{font-size:23px;margin-bottom:3px}#panel p{font-size:15px;line-height:1.32;margin-bottom:8px}#panel .say{padding:7px 10px;margin:8px 0 0}.opts{gap:6px}.opts button{min-height:44px;padding:6px 11px;font-size:15px;line-height:1.2}.opts small{font-size:13px;line-height:1.25;margin-top:1px}
 #panel>.opts:not(.two):not(.three):not(:has(small)):has(button:nth-child(3)){grid-template-columns:1fr 1fr}
@@ -109,8 +109,10 @@ const borrow=n=>{C.loan+=n*1.1;C.pay+=n*.22;C.cash+=n};
 const esc=t=>String(t).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt()+';');
 const CREW={2:{days:50},3:{days:40},4:{days:35}};
 // Trench squares in digging order: left leg, front, right leg
-const CELLS=[[2,5],[2,6],[2,7],[2,8],[3,8],[4,8],[5,8],[6,8],[7,8],[7,7],[7,6],[7,5]];
-const fresh=(j=0,stage='meet')=>({stage,j,asked:[],roof:'pitched',doors:'bifold',cont:5,mk:15,price:0,order:[],crew:3,dug:0,ev:0,patched:false,inspected:false,deep:false,extra:0,delay:0,mood:3.5,m3:0,access:'',filled:0,wall:0,roofOn:0,win:false,change:false,brief:false,frame:'grey',seen:[],dpc:0,base:'',lay:0,finsp:false,scaf:0,cov:'',glz:0,ins:[],paint:'#e9e4d4',bodge:false,way:'',pwall:0,traf:-1,muck:0,poured:0,clr:0,haul:'',mats:[],late:'',terms:'stages',led:false,got:0,outc:0,credit:0,inv:0,ini:0,early:-1,chased:false,snag:false});
+// Dug in this order: down one side from the house, down the other side, then along the front.
+// The digger always sits in line with the trench and backs away from what it has dug.
+const CELLS=[[2,5],[2,6],[2,7],[2,8],[7,5],[7,6],[7,7],[3,8],[4,8],[5,8],[6,8],[7,8]];
+const fresh=(j=0,stage='meet')=>({stage,j,asked:[],roof:'pitched',doors:'bifold',cont:5,mk:15,price:0,order:[],crew:3,dug:0,ev:0,patched:false,inspected:false,deep:false,extra:0,delay:0,mood:3.5,m3:0,access:'',filled:0,wall:0,roofOn:0,win:false,change:false,brief:false,frame:'grey',seen:[],dpc:0,base:'',lay:0,finsp:false,scaf:0,cov:'',glz:0,ins:[],paint:'#e9e4d4',bodge:false,way:'',pwall:0,traf:-1,muck:0,poured:0,clr:0,haul:'',fence:'',mats:[],late:'',terms:'stages',led:false,got:0,outc:0,credit:0,inv:0,ini:0,early:-1,chased:false,snag:false});
 // House types. RX moves the road out to make room for the neighbour of a terrace.
 const semi=()=>J().house!=='detached',shut=()=>J().access==='none',terr=()=>J().house==='terrace',side=()=>!!J().side,tight=()=>semi()||shut();
 const mini=()=>tight()||['mini','house','bare','hand'].includes(S.way),HX=()=>semi()?-.3:1,HW=()=>terr()?10.6:semi()?9.3:8;
@@ -175,6 +177,10 @@ const ease=t=>t<.5?2*t*t:1-2*(1-t)*(1-t);
 function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(r=>{const a=performance.now();const f=()=>{if(my!==token)return;const t=Math.min(1,(performance.now()-a)/ms);fn(t);t<1?requestAnimationFrame(f):r()};f()})}
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
+// Phones keep old copies of the page: look for a newer one on opening and on coming back
+const BUILD=9;
+async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
+newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
 function shutDock(v){dock.classList.toggle('shut',v);$('peek').setAttribute('aria-expanded',!v);$('peekt').textContent=v?S.stage==='town'?'Show the menu':'Show the question':S.stage==='town'?'See the town':'See the site'}
 $('peek').onclick=()=>shutDock(!dock.classList.contains('shut'));
@@ -270,7 +276,7 @@ rain:()=>({bub:['It’s a swimming pool!',9.8,11,2],t:'Overnight rain',d:'The he
  ['Hire a pump, £120','Dry by lunchtime',()=>{S.extra+=120;return 1800}],
  ['Wait for it to drain','Free, but two days go by',()=>{S.delay+=2;mood(-.2);return 3000}]]})};
 const deepen=()=>{S.deep=true;to('depth',.85,900)};
-const STOPS=[3,7,12];
+const STOPS=[3,10,12];
 const G={
 town(tab='jobs',msg=''){pins=[];V.bubble=null;const left=JOBS.map((j,i)=>i).filter(i=>!C.done[i]);
  if(!C.name){card('Start your building firm','Start on your own, win work against other builders, and grow into a proper building company.',[],'<label for="firm" style="margin:0 0 4px">Name your firm</label><input type="text" id="firm" maxlength="24" autocomplete="off" placeholder="Brick & Sons">');
@@ -364,14 +370,21 @@ async clear(){V.digger=S.way!=='hand';const a=J().access;
   :S.way==='crane'?['There’s no way round, but you’ve already booked the crane.',[['Lift it out over the roof in a skip, £180','Clean and quick',set('crane',180)],...men('through the house',3)]]
   :[`There’s no way round the side, so no dumper. It all goes through the ${terr()?'hallway':'house'}.`,[['Hire a conveyor belt, £390','Runs through the house, in the back door and out the front',set('belt',390)],...men('through the house',3)]];
  card('Getting the waste to the front',o[0]+' There’s this lot to shift, and then all the soil from the footings.',o[1])},
-dig(msg){if(!S.dug&&S.clr<2)return G.clear();V.digger=true;if(S.pwall===2&&S.dug===3&&S.ev<1){V.bubble=['You can’t dig there!',semi()?-2:0,9,2];return card('Next door has stopped the job','Their surveyor says you had no party wall agreement. Work stops until it’s signed.',[['Get it agreed, £1,200','Three days lost',()=>{S.pwall=1;S.extra+=1200;S.delay+=3;mood(-.4);V.bubble=null;G.dig()}]])}const id=J().haz[S.ev],my=token;
+dig(msg){if(!S.dug&&S.clr<2)return G.clear();V.digger=true;
+ if(!S.dug&&!S.fence&&tight()&&S.way!=='hand'){const set=(f,x,m=0)=>()=>{S.fence=f;S.extra+=x;mood(m);G.dig()};
+  return card('Next door’s fence is close','The digger has to sit in line with the trench and back away from the house. It fits, but there’s hardly room to swing round and drop the soil.',[
+   ['Ask next door and take two panels down, £90','They go back up when the trench is filled',set('down',90,.05)],
+   ['Swap to a zero-swing digger, £160','Its back end stays inside its own tracks',set('zero',160)],
+   ['Swing it and be careful','Free, if nobody sneezes',set('risk',0)]])}
+ if(S.fence==='risk'&&S.dug>=3){S.fence='broken';V.bubble=['Oi! That’s my fence!',-1.6,8.5,2];snd.uhoh();return card('You’ve hit the fence','The back of the digger swung round and took two panels with it.',[['Say sorry and put up new ones, £260','Next door is watching you now',()=>{S.extra+=260;mood(-.2);V.bubble=null;G.dig()}]])}
+if(S.pwall===2&&S.dug===3&&S.ev<1){V.bubble=['You can’t dig there!',semi()?-2:0,9,2];return card('Next door has stopped the job','Their surveyor says you had no party wall agreement. Work stops until it’s signed.',[['Get it agreed, £1,200','Three days lost',()=>{S.pwall=1;S.extra+=1200;S.delay+=3;mood(-.4);V.bubble=null;G.dig()}]])}const id=J().haz[S.ev],my=token;
  if(S.ev<3&&S.dug===STOPS[S.ev]){if(id==='dry'){S.ev++;return G.dig()}
   const h=HZ[id]();snd.uhoh();V.bubble=h.bub;if(h.flag)V[h.flag]=true;if(id==='rain'){to('rain',1,800);to('water',1,2500)}
   return card(h.t,h.d,h.o.map(o=>[o[0],o[1],async()=>{const m=o[2]();if(id==='rain'){card('Drying out','Give it a minute.');to('rain',0,600);await to('water',0,m)}S.ev++;if(h.flag)V[h.flag]=false;V.bubble=null;G.dig(id==='rain'?'':m)}]))}
  if(S.dug===12&&!S.muck)return muckaway();
  if(S.dug===12&&!S.inspected)return S.patched?card('Inspection failed','The inspector spotted your shortcut in the trench. It has to come out and be done properly before any concrete goes in.',[['Put it right, £900','Two days lost',()=>{S.extra+=900;S.delay+=2;S.patched=false;S.inspected=true;mood(-.4);go('pour')}]]):card('Footings passed',(msg?msg+' ':S.traf>1&&J().street!=='quiet'?'The soil lorry came and went with no trouble. ':'')+'Building control is happy with the depth and the ground. You’re clear to pour.',[['Order the concrete','',()=>{S.inspected=true;mood(.2);go('pour')}]]);
  if(S.dug===12)return go('pour');
- card('Dig the footings',msg||'Stop the marker in the lime to dig to the right depth. Miss it and you’ll pay to trim the trench.',[],`<div class="row"><span>Trench dug</span><b>${S.dug} of 12</b></div><div class="meter"><i style="width:${S.dug/.12}%"></i></div><div class="gauge" aria-hidden="true"><i></i></div>`);
+ card('Dig the footings',msg||(S.dug<4?'Start at the house and back away. ':S.dug<7?'Now the other side. ':'Now along the front. ')+'Stop the marker in the lime for the right depth.',[],`<div class="row"><span>Trench dug</span><b>${S.dug} of 12</b></div><div class="meter"><i style="width:${S.dug/.12}%"></i></div><div class="gauge" aria-hidden="true"><i></i></div>`);
  const mark=panel.querySelector('.gauge i'),t0=performance.now(),pos=()=>still?50:50+48*Math.sin((performance.now()-t0)/480);let on=true;(function f(){if(on&&my===token&&mark.isConnected){mark.style.left=pos()+'%';requestAnimationFrame(f)}})();
  const b=next(S.dug?'Keep digging':'Dig',async()=>{const p=pos(),ok=Math.abs(p-50)<=12;on=false;mark.style.left=p+'%';b.disabled=true;
   panel.querySelector('p').textContent=ok?'Spot on. Clean, level trench.':'Too rough. £150 to trim it up.';ok?snd.good():snd.bad();if(ok)mood(.1);else S.extra+=150;hud();V.bubble=null;const end=STOPS[S.ev]??12;
@@ -524,7 +537,7 @@ async function doPour(){V.bubble=null;V.pour=1;V.barrow=S.access==='barrow';card
  const a=S.filled;if(S.m3===9&&a<.8){await tween(5000,t=>V.fill=a+(.8-a)*t);S.filled=.8;V.pour=0;V.barrow=false;V.bubble=['We’re short, boss!',6,11.5,2];S.extra+=450;S.delay++;S.m3=9.1;
   return card('You’ve run out','Nine cubes didn’t stretch. You need a part-load tomorrow at short notice.',[['Pay the £450 and finish it','One day lost',()=>doPour()]])}
  const b=S.filled;await tween(b?1800:6000,t=>V.fill=b+(1-b)*t);S.filled=1;V.pour=0;V.barrow=false;V.truck.y=9;G.pour();const tr=V.truck;tween(3500,t=>{tr.y=9-34*t*t}).then(()=>V.truck=null)}
-function spot(i){const c0=CELLS[i],m=mini();return i<3?[m?.6:-.8,c0[1]+.5,0,...(tight()?[1.6,12.2]:[-3.8,6])]:i<9?[c0[0]+.5,m?10.5:11.5,-Math.PI/2,5,14.4]:[m?9.35:10.7,c0[1]+.5,Math.PI,...(tight()?[8.4,13.2]:[11,9.8])]}
+function spot(i){const[x,y]=CELLS[i],off=mini()?1.8:2.75,t=tight(),heap=i<4?(t?[1.1,12.6]:[-1.2,10.5]):i<7?(t?[7.2,12.6]:[10.4,11.6]):[4.2,14];return i<7?[x+.5,y+.5+off,-Math.PI/2,...heap]:[x+.5+off,y+.5,Math.PI,...heap]}
 async function scoop(){const[x,y,a,hx,hy]=spot(S.dug),x0=V.dx,y0=V.dy,a0=V.da;const far=Math.hypot(x-x0,y-y0);
  let da=a-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
  await tween(250+far*180,t=>{t=ease(t);V.dx=x0+(x-x0)*t;V.dy=y0+(y-y0)*t;V.da=a0+da*t});
@@ -608,7 +621,7 @@ function moveCrew(dt){crew.forEach((p,i)=>{p.barrow=V.barrow;const d=Math.hypot(
 function digger(){if(S.stage!=='dig'||!mini())return bigDigger();
  if(S.way==='hand'){const k=V.cyc,u=[Math.cos(V.da),Math.sin(V.da)],x=V.dx+u[0]*.7,y=V.dy+u[1]*.7,d=k>=0&&k<1?Math.sin(k*3.1)*.6:-.4;person({x,y,ph:1,go:k>=0&&!still,top:'#f08a24',skin:SKIN[1],hat:'#ffffff'});line([[x+u[0]*.2,y+u[1]*.2,1.2],[x+u[0]*.9,y+u[1]*.9,.3-d]],'#8a5a34',.08);line([[x+u[0]*.9,y+u[1]*.9,.3-d],[x+u[0]*1.15,y+u[1]*1.15,.1-d]],'#6d757a',.24);return}
  const p=P(V.dx,V.dy),o=[ox,oy,c];c*=.65;ox=p[0]-(V.dx-V.dy)*c;oy=p[1]-(V.dx+V.dy)*c/2;bigDigger();[ox,oy,c]=o}
-function bigDigger(){const{dx:x,dy:y,da:a}=V;shadow(x,y,1.5);const ta=S.dug<3||S.dug>8?Math.PI/2:0,n=[-Math.sin(ta),Math.cos(ta)];
+function bigDigger(){const{dx:x,dy:y,da:a}=V;shadow(x,y,1.5);const ta=S.dug<7?Math.PI/2:0,n=[-Math.sin(ta),Math.cos(ta)];
  for(const s of[-1,1])obox(x+n[0]*.62*s,y+n[1]*.62*s,0,2.2,.42,.5,ta,'#33362f');
  const u=[Math.cos(a),Math.sin(a)],k=V.cyc;let r=2.6,z=.9;
  if(k>=0&&k<1){r=3+-.6*k;z=.5-1.1*Math.sin(k*Math.PI*.8)}else if(k>=1){z=1.5;r=2.6}
@@ -632,7 +645,8 @@ function trench(){const cs=CELLS.map((p,i)=>[p,i<S.dug?1:i===S.dug?V.cut:0]).fil
  for(const[[x,y],k]of cs)flat(x-.02,y-.02,1.04,1.04,-V.depth*k,'#6b4426');
  for(const[[x,y],k]of cs){const d=V.depth*k;if(!has(x,y-1)){fy(x,x+1,-d,0,y,'#9c6a3e');fy(x,x+1,-.14,0,y,'#5d3b22')}if(!has(x-1,y)){fx(y,y+1,-d,0,x,'#7f5330');fx(y,y+1,-.14,0,x,'#4c301b')}}
  if(V.roots)for(let i=0;i<5;i++)line([[2,5.4+i*.5,-.2],[2.5,5.7+i*.5,-.4+Math.sin(i)*.1],[3,5.5+i*.55,-.5]],'#3d2714',.1);
- if(V.rubble)for(let i=0;i<9;i++)box(4.4+(i*7%5)*.45,8.1+(i%3)*.27,-.5+(i%2)*.15,.3,.2,.2,i%3?'#b9b4a8':'#b5674a');if(V.bone){line([[4.8,8.4,-.4],[5.8,8.6,-.4]],'#f6f0dc',.16);for(const p of[[4.75,8.3],[4.75,8.5],[5.85,8.5],[5.85,8.7]])blob(...p,-.4,.13,'#f6f0dc')}if(V.pipe){line([[5.5,8,-.4],[5.5,8.35,-.4]],'#c8683c',.3);line([[5.6,8.7,-.4],[5.6,9,-.4]],'#c8683c',.3);flat(4.5,8,2,1,-.5,'rgba(110,130,90,.7)')}
+ if(S.dug<5){tx=-2.7;ty=-1.6}
+ if(V.rubble)for(let i=0;i<9;i++)box(4.4+(i*7%5)*.45,8.1+(i%3)*.27,-.5+(i%2)*.15,.3,.2,.2,i%3?'#b9b4a8':'#b5674a');if(V.bone){line([[4.8,8.4,-.4],[5.8,8.6,-.4]],'#f6f0dc',.16);for(const p of[[4.75,8.3],[4.75,8.5],[5.85,8.5],[5.85,8.7]])blob(...p,-.4,.13,'#f6f0dc')}if(V.pipe){line([[5.5,8,-.4],[5.5,8.35,-.4]],'#c8683c',.3);line([[5.6,8.7,-.4],[5.6,9,-.4]],'#c8683c',.3);flat(4.5,8,2,1,-.5,'rgba(110,130,90,.7)')}tx=ty=0;
  const surf=(l,col)=>{for(const[[x,y]]of cs)flat(x-.02,y-.02,1.04,1.04,-V.depth+l*(V.depth-.1),col)};
  if(V.water>.02)surf(V.water*.8,'#5f93a8');if(V.fill>0)surf(V.fill,'#b9bab2');g.restore();
  if(V.pipe)for(let i=0;i<8;i++){const t=(T*1.4+i/8)%1;blob(5.5+(i%3-1)*t*.7,8.5+(i%2-.5)*t,-.3+t*2.4-t*t*2.6,.08,'#8fb2bd')}
@@ -716,7 +730,7 @@ function oldthing(k){const z=h=>h*k;switch(J().old){
 function haul(){if(V.truck||!S.haul)return[];const through=shut(),n=S.haul==='barrow'?3:S.haul==='belt'?0:1,out=[];
  if(S.haul==='belt')out.push([14.5,()=>{for(const q of[5.4,7.2,9])line([[8.9,q,0],[8.9,q,.5]],'#444',.1);line([[8.9,5.1,.9],[8.9,9.6,.5]],'#33362f',.6);for(let i=0;i<6;i++){const t=(i/6+T*.2)%1;blob(8.9,9.5-4.3*t,.7+.35*t,.2,'#8a5a34')}}]);
  if(S.haul==='crane')out.push([13,()=>{const z=5+Math.sin(T*.7)*2.5;line([[9.2,7,z+1.2],[9.2,7,16]],'#444',.06);box(8.6,6.5,z,1.3,1,.8,'#d9a514')}]);
- if(S.haul==='barrow'||S.haul==='dumper'||S.haul==='power')for(let i=0;i<n;i++){const t=(T*(S.haul==='barrow'?.06:.08)+i/n)%1,back=t>.5,k=back?2-2*t:2*t,pts=through?[[8.6,10.5],[8.9,5.3]]:side()?[[9.6,11.5],[10.6,7],[13.2,1]]:[[9,11.5],[10.8,8],[10.8,-3.5]],q=k*(pts.length-1),a=Math.min(pts.length-2,q|0),f=q-a,x=pts[a][0]+(pts[a+1][0]-pts[a][0])*f,y=pts[a][1]+(pts[a+1][1]-pts[a][1])*f;
+ if(S.haul==='barrow'||S.haul==='dumper'||S.haul==='power')for(let i=0;i<n;i++){if(S.dug>8&&S.dug<12&&i)break;const t=S.dug>8&&S.dug<12?0:(T*(S.haul==='barrow'?.06:.08)+i/n)%1,back=t>.5,k=back?2-2*t:2*t,pts=through?[[8.6,11.2],[8.9,5.3]]:side()?[[9.6,12.4],[10.6,7],[13.2,1]]:[[9,12],[10.8,8],[10.8,-3.5]],q=k*(pts.length-1),a=Math.min(pts.length-2,q|0),f=q-a,x=pts[a][0]+(pts[a+1][0]-pts[a][0])*f,y=pts[a][1]+(pts[a+1][1]-pts[a][1])*f;
   out.push([x+y,()=>{if(S.haul==='barrow')return person({x,y,ph:i,go:!still,barrow:1,top:i%2?'#f08a24':'#cddc29',skin:SKIN[i%4],hat:HAT[i%4]});const e=S.haul==='dumper'?1:.62,A=Math.atan2(pts[a+1][1]-pts[a][1],pts[a+1][0]-pts[a][0]),u=[Math.cos(A),Math.sin(A)];shadow(x,y,e);
    const tub=()=>{obox(x+u[0]*.7*e,y+u[1]*.7*e,.45,1.3*e,1.3*e,.75*e,A,'#f08a24');if(!back)blob(x+u[0]*.7*e,y+u[1]*.7*e,.5+.8*e,.5*e,'#8a5a34')},seat=()=>{obox(x-u[0]*.6*e,y-u[1]*.6*e,.4,1.1*e,.95*e,.6*e,A,'#3b3f36');person({x:x-u[0]*(e<1?1.3:.7),y:y-u[1]*(e<1?1.3:.7),ph:2,go:e<1&&!still,top:'#cddc29',skin:SKIN[2],hat:'#ffffff'})};
    if(u[0]+u[1]>0){seat();tub()}else{tub();seat()}for(const d of[-.75,.75])blob(x+u[0]*d*e+.35*e,y+u[1]*d*e+.35*e,.3*e,.32*e,'#222')}])}
@@ -771,10 +785,10 @@ function frame(now){dock.classList.toggle('more',panel.scrollHeight-panel.scroll
  if(st>=3&&st<9&&(st>3||S.clr)){const l=tight()?-.2:-1.8,q=terr()?10.2:tight()?10.4:10.8;flat(l,5,q-l,9.5,0,'#b08a57');flat(l+.4,5.2,q-l-.9,8.6,0,'#a67f4d')}
  if(st===9)flat(2,8.8,6,2.6,0,'#d8d0bd');
  if((st===2||st===3)&&S.clr){const m=[[[2,5],[2,9],[8,9],[8,5]],[[3,5],[3,8],[7,8],[7,5]]];for(const l of m)line(l.map(p=>[...p,0]),'#fff',.09)}
- plotBack();if(!side()){gardenEnd();rail(-.38,5,16)}if(J().haz.includes('roots'))tree(-3.2,9.6,1.35);if(side())houseY(1.5,-4,7,9,4.6,J().wall,J().rf,1);else house(HX(),1,HW(),4,4.6,J().wall,J().rf,1,J().two&&(st===1||st===9||st===7||st===6&&V.wall>.5));plotFront();if(st<4&&st!==1&&V.old>0)oldthing(V.old);trench();
+ plotBack();if(!side()){gardenEnd();const gap=st>=3&&st<5&&['down','broken'].includes(S.fence);rail(-.38,5,gap?7.1:16);if(gap){rail(-.38,9.3,16);for(let i=0;i<2;i++)S.fence==='down'?box(-.95-i*.12,10+i*.2,0,.08,2,.85,'#a57d50'):poly([[-.5,7.2+i*1.1,.05],[-1.6,7.4+i*1.1,.1],[-1.5,8.2+i*1.1,.1],[-.4,8.1+i*1.1,.05]],i?'#a57d50':'#b98d5c')}}if(J().haz.includes('roots'))tree(-3.2,9.6,1.35);if(side())houseY(1.5,-4,7,9,4.6,J().wall,J().rf,1);else house(HX(),1,HW(),4,4.6,J().wall,J().rf,1,J().two&&(st===1||st===9||st===7||st===6&&V.wall>.5));plotFront();if(st<4&&st!==1&&V.old>0)oldthing(V.old);trench();
  if(st===1){g.globalAlpha=.6;extension(1,1,.6);g.globalAlpha=1}else if(st===8)interior();else if(st>=5){extension(V.wall,V.roof);scaffold()}
  const it=[];const add=(k,f)=>it.push([k,f]);
- if(st>=3&&st<5){[[S.dug,3,...spot(0).slice(3)],[S.dug-3,6,5,14.4],[S.dug-9,3,...spot(11).slice(3)]].forEach(([n,m,x,y])=>{if(n>0)add(x+y,()=>{const s=.5+.8*Math.min(1,n/m);shadow(x,y,s*1.2);for(const[a,b,q]of[[-.5,0,.6],[.5,0,.65],[0,.5,.8]])blob(x+a*s,y-a*s,q*s*.5,q*s,a<0?'#9a6a3f':a?'#7d5330':'#8d5f38')})})}
+ if(st>=3&&st<5){[[S.dug,4,...spot(0).slice(3)],[S.dug-4,3,...spot(4).slice(3)],[S.dug-7,5,...spot(11).slice(3)]].forEach(([n,m,x,y])=>{if(n>0)add(x+y,()=>{const s=.5+.8*Math.min(1,n/m);shadow(x,y,s*1.2);for(const[a,b,q]of[[-.5,0,.6],[.5,0,.65],[0,.5,.8]])blob(x+a*s,y-a*s,q*s*.5,q*s,a<0?'#9a6a3f':a?'#7d5330':'#8d5f38')})})}
  if(st>=2&&st<9){add(23,()=>{const X=tight()?-1:0;obox(9.5+X,13.6,0,2.6,1.4,.9,0,'#d9a514');flat(8.4+X,13.1,2.2,1,.85,'#5b4a35')});if(J().access==='narrow'&&st>3)add(12,()=>{box(10.6,1,0,1,1,2.1,'#2f78b7');fx(1.15,1.85,.1,1.8,11.6,'#dfe8ee')})}
  if((st===5||st===6)&&S.mats.includes('brick'))add(20,()=>{for(const i of[0,1])box(7.6+i*1.2,10.6,0,.9,.9,.7,'#c17a58')});
  if(st===3&&S.clr===2)haul().forEach(h=>add(...h));
