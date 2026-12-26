@@ -284,7 +284,7 @@ town(tab='jobs',msg=''){pins=[];V.bubble=null;const left=JOBS.map((j,i)=>i).filt
    tabs+row('In the bank',gbp(C.cash))+row('You owe',gbp(C.loan))+row('Repayment after each job',gbp(Math.min(C.loan,C.pay)))+row('Running costs and wages, a week',gbp(running()+wages()))+'<div style="height:12px"></div>')}
  go2()},
 meet(){const left=(own('drone')?4:3)-S.asked.length,who=J().who.replace(/^The /,'the ');
- if(!S.brief)return card('Meet '+who,''+KIND(J())+'. Start by finding out what they want.',[['What would you like done?','',()=>{S.brief=true;V.bubble=[J().says.replace(/[“”]/g,''),...BX()];G.meet()}]]);
+ if(!S.brief)return card('Meet '+who,''+KIND(J())+' Start by finding out what they want.',[['What would you like done?','',()=>{S.brief=true;V.bubble=[J().says.replace(/[“”]/g,''),...BX()];G.meet()}]]);
  card('Meet '+who,left>0?`You have time for ${left} more question${left>1?'s':''}, and what you find out helps later.`:'That’s your site visit done. Time to price it up.',
  left>0?QS.filter(q=>!known(q[0])).map(q=>[q[1],'',()=>{S.asked.push(q[0]);mood(.1);V.bubble=[q[2]().replace(/[“”]/g,''),...BX()];G.meet()}]):[],
  `<p class="say">${J().says}</p>`+S.asked.map(k=>`<p class="say">${QS.find(q=>q[0]===k)[2]()}</p>`).join(''));
