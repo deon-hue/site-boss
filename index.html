@@ -73,6 +73,7 @@ svg{display:block;width:100%;height:auto;background:#1e4e8c;border-radius:9px;ma
 dialog{width:min(420px,calc(100% - 24px));max-height:84%;border:0;border-radius:14px;padding:18px;color:var(--ink);background:#fff;overflow-y:auto}dialog::backdrop{background:#22261c99}
 .prog{margin:10px 0}.prog>div{position:relative;display:grid;grid-template-columns:92px 1fr 104px;gap:8px;align-items:center;min-height:30px;font-size:15px}.prog i{position:relative;display:block;height:16px;border-radius:4px;background:#a9b26b}.prog>div{--a:0}.prog b{text-align:right;font-size:14px;line-height:1.15;white-space:nowrap}.prog small{font-weight:400;color:var(--soft);margin-left:5px}.prog .past i{background:var(--line)}.prog .now i{background:var(--ink)}
 .wipe{display:block;width:100%;min-height:46px;margin:12px 0;border:2px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}.wipe.yes{background:#b3321f;border-color:#b3321f;color:#fff}
+.pick em{display:block;font-style:normal;font-weight:400;font-size:13px;line-height:1.25;color:var(--soft);margin-top:1px}.pick button[aria-pressed=true] em{color:#dfe4d0}
 </style></head><body>
 <canvas id="cv" role="img" aria-label="Animated building site"></canvas>
 <header><div class="top"><button id="diary" aria-label="Open the diary"><b id="firmName"></b><small id="date"></small></button><dl><div><dt id="t1"></dt><dd id="h1"></dd></div><div><dt id="t2"></dt><dd id="h2"></dd></div><div><dt id="t3"></dt><dd id="h3"></dd></div></dl><button id="speed" class="tool" aria-pressed="false" aria-label="Double speed">2×</button><button id="sound" class="tool" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9q2 3 0 6M18.5 6.5q4 5.500 0 11" /><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button></div><ol id="nav" aria-label="Job progress"></ol></header>
@@ -131,21 +132,33 @@ const att=()=>ATT[S.att]||{t:'',d:'',up:1,down:1,n:1,hi:''},wantOf=id=>SITE[S.j]
 // Which extras you know about so far
 const told=()=>S.paper==='full'||S.sure?S.items:S.items.filter((id,i)=>S.paper==='plan'&&S.drawn.includes(id)||known('wants')&&!(['dither','hard'].includes(S.att)&&i===S.items.length-1));
 // id, name, price, what it does, what has to be owned first
-const KIT=[['oldvan','Old van',3500,'Gets you to work. Breaks down now and then.'],['tools','Hand tools',1200,'You can’t start without them'],['power','Power tools and laser level',4500,'Two days quicker on every job','tools'],
- ['newvan','Reliable van',14000,'No breakdowns, and customers trust you more'],['drone','Survey drone',1500,'Ask one more question on every visit','tools'],['digger','Used mini digger',12000,'Saves £2,400 hire on every job','tools'],
- ['van2','Second van',14000,'Lets you employ more than three on site','newvan'],['tipper','Tipper lorry',22000,'Saves £2,000 of muck away on every job','newvan'],['office','Yard office',15000,'Lets you hire office staff','newvan']];
+const KIT=[['banger','Very old van',1500,'180,000 miles and a smell of oil. It will let you down.'],['oldvan','Old van',3500,'Gets you to work. Breaks down now and then, and more as it ages.'],['midvan','Used van, five years old',7500,'Tidy and mostly reliable'],['lease','Lease a new van',900,'£900 now, then £85 every week for as long as you have it. Breakdowns are never your bill.'],['newvan','Buy a new van',14000,'No breakdowns, no payments, and customers trust you more'],
+ ['tools','Hand tools',250,'Trowels, hammers, saws and levels. You can’t start without them.'],['drill','Drills and drivers',350,'For all the fixing inside'],['mixer','Cement mixer',380,'For every brick you lay'],['saw','Chop saw and circular saw',420,'For cutting the roof'],['laser','Laser level',280,'For setting out and getting the dig right'],['breaker','Breaker',450,'For breaking out old concrete'],['steps','Steps and trestles',320,'For working above shoulder height'],
+ ['power','Top-end cordless set',4500,'The best of everything. Two days quicker on every job.','tools'],['drone','Survey drone',1500,'Ask one more question on every visit','tools'],['digger','Used mini digger',12000,'Saves £2,400 hire on every job','tools'],
+ ['van2','Second van',14000,'Lets you employ more than three on site','goodvan'],['tipper','Tipper lorry',22000,'Saves £2,000 of muck away on every job','goodvan'],['office','Yard office',15000,'Lets you hire office staff','goodvan']];
+const VANS=['banger','oldvan','midvan','lease','newvan'],TOOLS=['tools','drill','mixer','saw','laser','breaker','steps'],kit=id=>KIT.find(k=>k[0]===id);
+// What a van is worth in part exchange. A leased one goes back.
+const TRADE={banger:500,oldvan:1400,midvan:4000,lease:0,newvan:8000};
 // id, job, employer’s cost a week, most you can have, what they do. The first three work on site.
 const ROLES=[['lab','Labourer',650,3,'Takes one place on site, so you hire one less subbie'],['brick','Bricklayer',950,2,'Takes one place on site, and walls go up two days quicker'],['carp','Carpenter',950,2,'Takes one place on site, and roofs go on two days quicker'],
  ['mgr','Site manager',1100,1,'Takes you off the tools and runs a second site that earns about £2,600 a week. Needs four on site.'],['off','Office manager',450,1,'Chases every invoice so nobody pays late. Customers trust you more.'],['est','Estimator',350,1,'Finds out what the other builders are likely to charge']];
 const RIVALS=[['Quick Build Bros',2.4,1.10,.06],['Dean & Hale',4.2,1.20,.07],['Oakridge Homes',4.8,1.34,.10]];
 const SUB=220; // a subcontractor’s day rate
-const newFirm=()=>({name:'',cash:0,rep:0,stars:3,kit:[],staff:{},loan:0,pay:0,begun:false,morale:4,skip:-1,done:{},deal:{},count:0,lap:0,day:0,hold:null,booked:null,yr:{y:0,jobs:0,turn:0,net:0},v:2});
+const newFirm=()=>({name:'',cash:0,rep:0,stars:3,kit:[],staff:{},loan:0,pay:0,begun:false,morale:4,skip:-1,done:{},deal:{},count:0,lap:0,day:0,setup:'',vanAge:0,hold:null,booked:null,yr:{y:0,jobs:0,turn:0,net:0},v:3});
 let C=newFirm(),fast=false,pins=[];
-const own=k=>C.kit.includes(k),st=k=>C.staff[k]||0,site=()=>st('lab')+st('brick')+st('carp'),ready=()=>own('tools')&&(own('oldvan')||own('newvan'));
+const own=k=>C.kit.includes(k),st=k=>C.staff[k]||0,site=()=>st('lab')+st('brick')+st('carp'),myvan=()=>VANS.filter(own).pop()||'',ready=()=>own('tools')&&!!myvan();
+const worth1=()=>Math.round((TRADE[myvan()]||0)*Math.max(.3,1-.15*C.vanAge)/50)*50;
+const goodvan=()=>['midvan','lease','newvan'].includes(myvan()),has1=k=>k==='goodvan'?goodvan():own(k);
+const vanRisk=()=>({banger:.6+.15*C.vanAge,oldvan:.3+.13*C.vanAge,midvan:.05+.05*C.vanAge}[myvan()]||0);
+const priceOf=id=>kit(id)[2]-(VANS.includes(id)&&myvan()?worth1():0);
+function buy(id){const p=priceOf(id);C.cash-=p;C.bought=(C.bought||0)+p;if(VANS.includes(id)){C.kit=C.kit.filter(k=>!VANS.includes(k));C.vanAge=0}C.kit.push(id);snd.cash()}
+// Things you could buy now, for the shop in town and the one in the diary
+const forSale=g=>KIT.filter(k=>!own(k[0])&&(g==='vans'?VANS.includes(k[0])&&VANS.indexOf(k[0])>VANS.indexOf(myvan()):g==='tools'?TOOLS.includes(k[0]):!VANS.includes(k[0])&&!TOOLS.includes(k[0])));
+const forSaleRow=k=>{const p=priceOf(k[0]),no=k[4]&&!has1(k[4]);return{p,no,why:no?k[4]==='goodvan'?'You need a reliable van first':`Buy the ${kit(k[4])[1].toLowerCase()} first`:'',name:`${k[1]}, ${p<0?`${gbp(-p)} back`:gbp(p)}`,note:k[3]+(VANS.includes(k[0])&&myvan()&&worth1()?` ${gbp(worth1())} off for your old one.`:'')}};
 const heads=()=>1+ROLES.reduce((a,x)=>a+st(x[0]),0),level=()=>{const n=heads();return n===1?'One-man band':st('off')&&n>=6?'Building company':n<=4?'Small crew':'Growing firm'};
 const wages=(only=()=>1)=>ROLES.reduce((a,x)=>a+(only(x[0])?st(x[0])*x[2]:0),0);
 // What the firm costs every week before any work is done: your own wage, vans, office
-const OWN=700,running=()=>OWN+90*['oldvan','newvan','van2','tipper'].filter(own).length+(own('office')?200:0),limit=()=>Math.min(80000,15000+Math.floor(C.rep)*2000);
+const OWN=700,running=()=>OWN+90*[...VANS,'van2','tipper'].filter(own).length+(own('lease')?85:0)+(own('office')?200:0),limit=()=>Math.min(80000,15000+Math.floor(C.rep)*2000);
 const borrow=n=>{C.loan+=n*1.1;C.pay+=n*.22;C.cash+=n};
 const esc=t=>String(t).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt()+';');
 const CREW={2:{days:50},3:{days:40},4:{days:35}};
@@ -153,7 +166,7 @@ const CREW={2:{days:50},3:{days:40},4:{days:35}};
 // Dug in this order: down one side from the house, down the other side, then along the front.
 // The digger always sits in line with the trench and backs away from what it has dug.
 const CELLS=[[2,5],[2,6],[2,7],[2,8],[7,5],[7,6],[7,7],[3,8],[4,8],[5,8],[6,8],[7,8]];
-const fresh=(j=0,stage='meet')=>({stage,j,asked:[],roof:'pitched',doors:'bifold',cont:5,mk:15,price:0,order:[],crew:3,dug:0,ev:0,patched:false,inspected:false,deep:false,extra:0,delay:0,mood:3.5,m3:0,access:'',filled:0,wall:0,roofOn:0,win:false,change:false,brief:false,frame:'grey',seen:[],dpc:0,base:'',lay:0,finsp:false,scaf:0,cov:'',glz:0,ins:[],paint:'#e9e4d4',bodge:false,way:'',pwall:0,traf:-1,muck:0,poured:0,clr:0,haul:'',fence:'',mats:[],late:'',terms:'stages',led:false,got:0,outc:0,credit:0,inv:0,ini:0,early:-1,chased:false,snag:false,ringAt:C.count<1?'roof':any(['shell','roof','inside','inside','']),rang:false,inc:[],scoped:0,signed:false,sure:false,papers:false,...deal(j)});
+const fresh=(j=0,stage='meet')=>({stage,j,asked:[],roof:'pitched',doors:'bifold',cont:5,mk:15,price:0,order:[],crew:3,dug:0,ev:0,patched:false,inspected:false,deep:false,extra:0,delay:0,mood:3.5,m3:0,access:'',filled:0,wall:0,roofOn:0,win:false,change:false,brief:false,frame:'grey',seen:[],dpc:0,base:'',lay:0,finsp:false,scaf:0,cov:'',glz:0,ins:[],paint:'#e9e4d4',bodge:false,way:'',pwall:0,traf:-1,muck:0,poured:0,clr:0,haul:'',fence:'',mats:[],late:'',hired:[],vanAt:any(['floor','shell','roof','inside']),vanRoll:Math.random(),terms:'stages',led:false,got:0,outc:0,credit:0,inv:0,ini:0,early:-1,chased:false,snag:false,ringAt:C.count<1?'roof':any(['shell','roof','inside','inside','']),rang:false,inc:[],scoped:0,signed:false,sure:false,papers:false,...deal(j)});
 // House types. RX moves the road out to make room for the neighbour of a terrace.
 const semi=()=>J().house!=='detached',shut=()=>J().access==='none',terr=()=>J().house==='terrace',side=()=>!!J().side,tight=()=>semi()||shut();
 const mini=()=>tight()||['mini','house','bare','hand'].includes(S.way),HX=()=>semi()?-.3:1,HW=()=>terr()?10.6:semi()?9.3:8;
@@ -189,10 +202,14 @@ const today=()=>S.led&&!['town','quote','plan'].includes(S.stage)?S.start+day()-
 const PROG=[['Clear and dig','dig',0,.15],['Concrete','pour',.15,.19],['Floor','floor',.19,.3],['Walls','shell',.3,.46],['Roof','roof',.46,.65],['Inside','inside',.65,1]];
 function programme(){const n=days(),at=STAGES.findIndex(x=>x[0]===S.stage),all=n+Math.max(0,S.delay);return`<div class="prog">${PROG.map(([t,k,a,b])=>{const i=STAGES.findIndex(x=>x[0]===k),slip=i>=at?Math.max(0,S.delay):0,s=Math.round(a*n)+slip,e=Math.max(s+1,Math.round(b*n)+slip),q=e-s;return`<div class="${i<at?'past':i===at?'now':''}"><span>${t}</span><span><i style="left:${s/all*100}%;width:${q/all*100}%"></i></span><b>${dm(S.start+s)}<small>${q} day${q>1?'s':''}</small></b></div>`}).join('')}</div>`}
 $('diary').onclick=()=>{const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,on=S.led&&S.stage!=='town'&&S.start!==undefined,h=C.hold;
- $('book').innerHTML=`<h1>Diary</h1><p>${dm(today())}, year ${Math.floor(today()/YEAR)+1} in business.</p>${on?`<h2>${J().who}, ${J().job.toLowerCase()}</h2>${programme()}${row('Finish date',dm(S.start+days()+S.delay))}${S.delay>0?row('Running late',S.delay+' day'+(S.delay>1?'s':'')):''}`:''}${h?`<h2>Work waiting for you</h2>${row(JOBS[h.j].who,'on site now')}`:''}${C.booked?`<h2>Booked in next</h2>${row(JOBS[C.booked.j].who,dm(C.booked.promised))}`:''}<h2>This year so far</h2>${row('Jobs finished',C.yr.jobs)}${row('Turnover',gbp(C.yr.turn))}${row('Kept after costs',gbp(C.yr.net))}<div id="again"><button class="wipe">Start again from scratch</button></div><p class="soft">Site Boss version ${BUILD}</p><button class="go" autofocus>Close</button>`;
- $('book').querySelector('.wipe').onclick=()=>{$('again').innerHTML=`<h2>Start again?</h2><p>This wipes ${esc(C.name||'your firm')}, your money and every job. You can’t get it back.</p><button class="wipe yes">Yes, wipe it and start again</button><button class="wipe no">No, keep my firm</button>`;$('again').scrollIntoView({block:'center'});
+ $('book').innerHTML=`<h1>Diary</h1><p>${dm(today())}, year ${Math.floor(today()/YEAR)+1} in business.</p>${on?`<h2>${J().who}, ${J().job.toLowerCase()}</h2>${programme()}${row('Finish date',dm(S.start+days()+S.delay))}${S.delay>0?row('Running late',S.delay+' day'+(S.delay>1?'s':'')):''}`:''}${h?`<h2>Work waiting for you</h2>${row(JOBS[h.j].who,'on site now')}`:''}${C.booked?`<h2>Booked in next</h2>${row(JOBS[C.booked.j].who,dm(C.booked.promised))}`:''}<h2>This year so far</h2>${row('Jobs finished',C.yr.jobs)}${row('Turnover',gbp(C.yr.turn))}${row('Kept after costs',gbp(C.yr.net))}${C.begun&&!C.setup&&S.stage!=='town'?'<div id="shop"><button class="wipe">Buy tools or change the van</button></div>':''}<div id="again"><button class="wipe">Start again from scratch</button></div><p class="soft">Site Boss version ${BUILD}</p><button class="go" autofocus>Close</button>`;
+ $('book').querySelector('#shop .wipe')?.addEventListener('click',()=>shopIn());
+ $('book').querySelector('#again .wipe').onclick=()=>{$('again').innerHTML=`<h2>Start again?</h2><p>This wipes ${esc(C.name||'your firm')}, your money and every job. You can’t get it back.</p><button class="wipe yes">Yes, wipe it and start again</button><button class="wipe no">No, keep my firm</button>`;$('again').scrollIntoView({block:'center'});
   $('again').querySelector('.no').onclick=()=>$('book').close();$('again').querySelector('.yes').onclick=()=>{$('book').close();C=newFirm();S=fresh(0,'town');fast=false;$('speed').setAttribute('aria-pressed',false);go('town')}};
  $('book').querySelector('.go').onclick=()=>$('book').close();$('book').showModal()};
+// Buying in the middle of a job comes straight out of the bank, not out of the job
+function shopIn(note=''){const el=$('shop'),L=[...forSale('tools'),...forSale('vans')];el.innerHTML=`<h2>Tools and vans</h2><p>${note||`You have ${gbp(C.cash)} in the bank. The next bills on this job come out of it too.`}</p>${L.map(k=>{const f=forSaleRow(k);return`<div class="hire"><div><b>${f.name}</b><small>${f.note}</small></div><div class="acts"><button data-b="${k[0]}"${C.cash<f.p?' disabled':''}>${C.cash<f.p?'Can’t afford it':k[0]==='lease'?'Lease':'Buy'}</button></div></div>`}).join('')}`;
+ el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const id=b.dataset.b,n=kit(id)[1].toLowerCase();buy(id);hud();shopIn(`Done: ${id==='lease'?'leased van':id==='newvan'?'new van':n}. You have ${gbp(C.cash)} left.`);if(V.tool===id){V.tool='';G[S.stage]()}});el.scrollIntoView({block:'start'})}
 $('book').onclick=e=>{if(e.target===$('book'))$('book').close()};
 const mood=d=>S.mood=Math.max(1,Math.min(5,S.mood+d*(d>0?att().up:att().down)));
 // Cash flow. Share of the job’s cost spent by the time each stage starts, and what the customer pays when
@@ -206,7 +223,7 @@ const ledger=()=>`<div class="row"><span>Spent on this job so far</span><b>${gbp
 // Runs as each stage starts: pay the bills, raise the invoice, then check you can carry on
 function settle(){if(!S.led)return;const f=SPENT[S.stage];if(f){const d=Math.max(0,Math.round(f*(spend()-S.extra+upkeep())+S.extra-S.outc));C.cash-=d;S.outc+=d}
  const i=DUE[S.stage];if(i!==undefined&&i!==S.early){S.inv=share(i);S.ini=i}}
-function enter(){if(S.led&&S.stage!=='town'){if(S.inv>0)return invoice();if(S.stage==='done'){if(!S.final&&!S.snag&&S.mood<4.4)return snags()}else{if(C.cash<0)return crunch();if(S.stage===S.ringAt&&!S.rang&&ring())return}}G[S.stage]()}
+function enter(){if(S.led&&S.stage!=='town'){if(S.inv>0)return invoice();if(S.stage==='done'){if(!S.final&&!S.snag&&S.mood<4.4)return snags()}else{if(C.cash<0)return crunch();if(S.stage===S.ringAt&&!S.rang&&ring())return;if(S.stage===S.vanAt&&S.vanRoll<vanRisk()&&trouble('van'))return}}G[S.stage]()}
 // Somebody rings about another job. The one you’re on waits in C.hold while you go and price it.
 function ring(){if(C.hold||C.booked)return false;const o=JOBS.map((j,i)=>i).filter(i=>i!==S.j&&!C.done[i]&&JOBS[i].min<=C.rep+4);if(!o.length)return false;const i=any(o),j=JOBS[i];S.rang=true;V.digger=false;snd.ring();V.bubble=['Boss! Your phone’s ringing!',8,11,2.4];
  const see=(f,d=0)=>()=>{S.delay+=d;C.day=today();S.ends=S.start+days()+S.delay;C.hold=S;S={...fresh(i),...f};cam.c=0;Z.k=1;Z.x=Z.y=0;go('meet')};
@@ -245,7 +262,7 @@ function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=13;
+const BUILD=14;
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
@@ -254,7 +271,7 @@ function learnt(){if(!knows){knows=true;say()}}
 function shutDock(v){dock.classList.toggle('shut',v);$('peek').setAttribute('aria-expanded',!v);queueMicrotask(say);$('peekt').textContent=v?S.stage==='town'?'Show the menu':'Show the question':S.stage==='town'?'See the town':'See the site'}
 $('peek').onclick=()=>shutDock(!dock.classList.contains('shut'));
 const NEXT={meet:'price the job',quote:'plan the build',plan:'clear the site',dig:'inspection, then concrete',pour:'walls up to DPC',floor:'walls up to the roof',shell:'the roof',roof:'work inside',inside:'hand over the keys',done:'pick another job'};
-const upnext=()=>S.stage==='town'?!C.name?'First: name your firm':!ready()?'First: buy a van and tools':'Next: win a job':'Next: '+(S.stage==='quote'&&S.scoped<2?'put a price on it':S.stage==='plan'&&S.order.length<8?'choose your crew':S.stage==='plan'&&!S.way?'sort out access':S.stage==='dig'&&S.clr<2?'dig the footings':NEXT[S.stage]);
+const upnext=()=>S.stage==='town'?!C.name?'First: name your firm':C.setup==='tick'?'Next: find a van':C.setup==='van'?'Next: buy some tools':!ready()?'First: buy a van and tools':'Next: win a job':'Next: '+(S.stage==='quote'&&S.scoped<2?'put a price on it':S.stage==='plan'&&S.order.length<8?'choose your crew':S.stage==='plan'&&!S.way?'sort out access':S.stage==='dig'&&S.clr<2?'dig the footings':NEXT[S.stage]);
 function card(title,text,opts=[],extra=''){hud();cue(title);$('upnext').textContent=upnext();shutDock(false);panel.innerHTML=`<h1>${title}</h1><p>${text}</p>${extra}<div class="opts">${opts.map((o,i)=>`<button data-i="${i}">${o[0]}${o[1]?`<small>${o[1]}</small>`:''}</button>`).join('')}</div>`;panel.scrollTop=0;panel.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>opts[b.dataset.i][2]())}
 const next=(label,fn)=>{const b=document.createElement('button');b.className='go';b.textContent=label;b.onclick=fn;panel.append(b);return b};
 
@@ -376,17 +393,13 @@ const G={
 town(tab='jobs',msg=''){pins=[];V.bubble=null;const left=JOBS.map((j,i)=>i).filter(i=>!C.done[i]);
  if(!C.name){card('Start your building firm','Start on your own, win work against other builders, and grow into a proper building company.',[],'<label for="firm" style="margin:0 0 4px">Name your firm</label><input type="text" id="firm" maxlength="24" autocomplete="off" placeholder="Brick & Sons">');
   const f=()=>{C.name=$('firm').value.trim()||'Brick & Sons';G.town()};$('firm').onkeydown=e=>{if(e.key==='Enter')f()};next('Open for business',f);panel.insertAdjacentHTML('afterbegin','<div class="sign"><svg viewBox="0 0 80 56" aria-hidden="true"><path d="M12 40C12 6 68 6 68 40z" fill="#fff" stroke="#22261c" stroke-width="4"/><path d="M33 15q7-6 14 0v18H33z" fill="#f39a1e" stroke="#22261c" stroke-width="4"/><path d="M5 41h70q0 8-8 8H13q-8 0-8-8z" fill="#fff" stroke="#22261c" stroke-width="4"/></svg><div>Site Boss<small>Run your own building firm</small></div></div>');return}
- if(!C.begun){const set=(cash,f)=>()=>{C.cash=cash;C.begun=true;f?.();G.town()};
+ if(!C.begun){const set=(cash,n,f)=>()=>{C.cash=cash;C.begun=true;C.tick=n;C.setup='tick';f?.();G.town()};
   return card('How are you starting out?','You’ve worked for other people for years. Now you’re going out on your own. What have you got behind you?',[
-   ['£5,000 saved','Two years of putting a bit away. Just enough for an old van and tools.',set(5000)],
-   ['£2,500 saved','Covers the tools, but not the van',set(2500)],
-   ['£800 and your own tools','You’ve been on the tools for years, so you only need a van',set(800,()=>C.kit.push('tools'))],
-   ['£1,000, and £3,000 from your family','They want it back, £600 after each job, but no interest',set(4000,()=>{C.loan+=3000;C.pay+=600})]])}
- if(!ready()&&!C.count&&!C.shop){const T=own('tools'),V1=own('oldvan')||own('newvan'),x=(V1?0:3500)+(T?0:1200),what=T?'an old van':V1?'hand tools':'an old van and hand tools',buy=()=>{C.cash-=x;if(!V1)C.kit.push('oldvan');if(!T)C.kit.push('tools');snd.cash();G.town('jobs')};
-  return card(T?'You need a van':V1?'You need tools':'You need a van and tools',`${what[0].toUpperCase()+what.slice(1)} will cost ${gbp(x)}, and you have ${gbp(C.cash)}. You’ll also need money for wages and materials before your first customer pays you.`,[
-   ...(C.cash>=x?[[`Buy with your own money, ${gbp(x)}`,`No debt, but only ${gbp(C.cash-x)} left in the bank`,buy]]:[]),
-   ...[2500,5000,10000].filter(n=>C.cash+n>=x).slice(0,C.cash>=x?3:2).map(n=>[`Borrow ${gbp(n)} from the bank`,`Leaves you ${gbp(C.cash+n-x)}. Pay back ${gbp(n*1.1)}, at ${gbp(n*.22)} after each job.`,()=>{borrow(n);buy()}]),
-   ['Look round first','See everything for sale and all the loans',()=>{C.shop=true;G.town('kit')}]])}
+   ['£5,000 saved','Two years of putting a bit away. You own a couple of tools.',set(5000,2)],
+   ['£2,500 saved','Not enough for much of a van. You own three tools.',set(2500,3)],
+   ['£800 saved, and a full toolbox','You’ve been on the tools for years, so you own nearly everything. You’ll have to borrow for a van.',set(800,5)],
+   ['£1,000, and £3,000 from friends and family','They want it back, £600 after each job, but no interest',set(4000,2,()=>{C.loan+=3000;C.pay+=600})]])}
+ if(C.setup)return setup(msg);
  if(C.cash<0&&limit()-C.loan<-C.cash){card('You’ve run out of money',`${esc(C.name)} finished ${C.count} job${C.count===1?'':'s'}, but the bank won’t lend any more. Keep more in hand next time.`);next('Start a new firm',()=>{C=newFirm();G.town()});return}
  if(Math.floor(C.day/YEAR)>C.yr.y){const y=C.yr;card(`Year ${y.y+1} is done`,`${dm(C.day)}. ${y.jobs?`${y.jobs} job${y.jobs>1?'s':''} finished in twelve months. That’s about right for a firm doing extensions properly.`:'Not a single job finished this year.'}`,[],`<div class="row tot"><span>Kept after costs</span><b>${gbp(y.net)}</b></div><div class="row"><span>Turnover</span><b>${gbp(y.turn)}</b></div><div class="row"><span>Customer rating</span><b>${C.stars.toFixed(1)} out of 5</b></div><div class="row"><span>In the bank</span><b>${gbp(C.cash)}</b></div>`);next(`Start year ${Math.floor(C.day/YEAR)+1}`,()=>{C.yr={y:Math.floor(C.day/YEAR),jobs:0,turn:0,net:0};G.town(tab,msg)});return}
  if(C.cash<0)tab='money';
@@ -399,9 +412,9 @@ town(tab='jobs',msg=''){pins=[];V.bubble=null;const left=JOBS.map((j,i)=>i).filt
   if(!ready())card('First, get on the road','Nobody hires a builder without a van and tools.',[['Go shopping','',()=>G.town('kit')]],tabs);
   else if(C.booked){const b=C.booked;pins=[b.j];card('You’re booked in',`${dm(C.day)}. ${JOBS[b.j].who} ${/^The /.test(JOBS[b.j].who)?'are':'is'} expecting you on ${dm(b.promised)}.`,[[`Start ${JOBS[b.j].who.replace(/^The /,'the ')}, ${JOBS[b.j].job.toLowerCase()}`,`Signed at ${gbp(b.price)}. ${KIND(JOBS[b.j])}`,startBooked]],tabs)}
  else card(C.count?'Who’s calling?':'Your first enquiries',msg||`Other builders will be pricing these too. ${locked!==undefined?`Bigger work arrives at ${JOBS[locked].min} reputation, and you have ${Math.round(C.rep)}.`:''}`,open.sort((a,b)=>JOBS[a].lv-JOBS[b].lv).map(i=>[`Level ${JOBS[i].lv}: ${JOBS[i].who}, ${JOBS[i].job.toLowerCase()}`,`${KIND(JOBS[i])} ${deal(i).h<.2?'Sounds straightforward.':deal(i).h<.7?'Could go either way.':'Sounds like a tricky one.'}`,()=>take(i)]),tabs);
- }else if(tab==='kit'){
-  const L=KIT.filter(k=>!own(k[0])&&!(k[0]==='oldvan'&&own('newvan')));
-  card('Buy vans, tools and plant',msg||`You have ${gbp(C.cash)}. `+(ready()?'Keep some back for wages.':'Start with a van and hand tools.'),L.map(k=>{const no=k[4]&&!own(k[4]);return[`${k[1]}, ${gbp(k[2])}`,no?`Buy the ${KIT.find(x=>x[0]===k[4])[1].toLowerCase()} first`:k[3],()=>{if(no)return;if(C.cash<k[2])return G.town('kit',`You’re ${gbp(k[2]-C.cash)} short for that. The Money tab is where you borrow.`);C.cash-=k[2];C.kit.push(k[0]);snd.cash();G.town('kit')}]}),tabs+(C.kit.length?`<p class="soft">You own: ${KIT.filter(k=>own(k[0])).map(k=>k[1].toLowerCase()).join(', ')}.</p>`:''));
+ }else if(tab==='kit'){const gs=[['vans','Vans'],['tools','Tools'],['plant','Plant and yard']],g1=C.aisle||(myvan()?forSale('tools').length?'tools':'plant':'vans');
+  card('Buy vans, tools and plant',msg||`You have ${gbp(C.cash)}. `+(ready()?'Keep some back for wages.':'Start with a van and hand tools.'),forSale(g1).map(k=>{const f=forSaleRow(k);return[f.name,f.why||f.note,()=>{if(f.no)return;if(C.cash<f.p)return G.town('kit',`You’re ${gbp(f.p-C.cash)} short for that. The Money tab is where you borrow.`);buy(k[0]);G.town('kit')}]}),tabs+`<div class="opts three">${gs.map(x=>`<button data-g="${x[0]}" aria-pressed="${g1===x[0]}">${x[1]}</button>`).join('')}</div>`+(C.kit.length?`<p class="soft">You own: ${KIT.filter(k=>own(k[0])).map(k=>k[0]==='lease'?'leased van':k[0]==='newvan'?'new van':k[1].toLowerCase()).join(', ')}.</p>`:'')+(forSale(g1).length?'':'<p>You’ve got everything on this shelf.</p>'));
+  panel.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{C.aisle=b.dataset.g;G.town('kit')});
  }else if(tab==='team'){
   card('Your team',msg||`Your own people cost less a day than subbies, but you pay them every week. Crew mood is ${C.morale.toFixed(1)} out of 5.`,[],tabs+ROLES.map(x=>{const n=st(x[0]),site3=['lab','brick','carp'].includes(x[0]);
    const no=n>=x[3]?'Full':site3&&site()>=(own('van2')?7:3)?'Needs second van':x[0]==='mgr'&&site()<4?'Needs four on site':['off','est'].includes(x[0])&&!own('office')?'Needs yard office':!ready()?'Needs van and tools':'';
@@ -476,7 +489,7 @@ way(){const c=known('access');
  if(S.traf<0)return G.road();
  card('Ready to start',{drive:'The digger can drive straight in from the road.',mini:'The mini digger is booked.',house:'Floors are covered, doors are off, and the mini digger is booked.',bare:'The mini digger is booked. Wipe your feet.',crane:'Crane booked, road closure agreed.',hand:'Shovels, barrows and a lot of tea.'}[S.way],[[S.way==='hand'?'Start digging':'Get the digger in','',()=>go('dig')]])},
 // Clear what’s there, then choose how the waste gets from the back garden to the lorry
-async clear(){V.digger=S.way!=='hand';const a=J().access;
+async clear(){if(!S.clr&&tool('breaker'))return;V.digger=S.way!=='hand';const a=J().access;
  if(!S.clr){const go=(x,d=0,m=0,say='')=>async()=>{S.extra+=x;S.delay+=d;mood(m);V.bubble=null;card('Clearing the site',say||'Everybody mind your backs.');await to('old',0,2600);S.clr=1;G.clear()};
   const o={patio:['There’s an old patio in the way','Forty concrete slabs on a bed of sand, right where the footings go.',[['Lift them whole and sell them','A day’s work, and you get £150 for them',go(-150,1)],['Break them up with the digger, £120','Gone by lunch, but more waste to move',go(120)]]],
    garage:['The old garage has to go','It’s falling down, and the roof looks like asbestos cement.',[['Test it, then have it taken away properly, £480','Suits, masks and the right paperwork',go(480,0,.1)],['Knock it down and say nothing','It’s only an old garage',go(1100,2,-.4,'It was asbestos. Next door rang the council. £1,100 and two days to clean it up.')]]],
@@ -491,7 +504,7 @@ async clear(){V.digger=S.way!=='hand';const a=J().access;
   :S.way==='crane'?['There’s no way round, but you’ve already booked the crane.',[['Lift it out over the roof in a skip, £180','Clean and quick',set('crane',180)],...men('through the house',3)]]
   :[`There’s no way round the side, so no dumper. It all goes through the ${terr()?'hallway':'house'}.`,[['Hire a conveyor belt, £390','Runs through the house, in the back door and out the front',set('belt',390)],...men('through the house',3)]];
  card('Getting the waste to the front',o[0]+' There’s this lot to shift, and then all the soil from the footings.',o[1])},
-dig(msg){if(!S.dug&&S.clr<2)return G.clear();V.digger=true;
+dig(msg){if(!S.dug&&S.clr<2)return G.clear();if(!S.dug&&tool('laser'))return;V.digger=true;
  if(!S.dug&&!S.fence&&tight()&&S.way!=='hand'){const set=(f,x,m=0)=>()=>{S.fence=f;S.extra+=x;mood(m);G.dig()};
   return card('Next door’s fence is close','The digger has to sit in line with the trench and back away from the house. It fits, but there’s hardly room to swing round and drop the soil.',[
    ['Ask next door and take two panels down, £90','They go back up when the trench is filled',set('down',90,.05)],
@@ -519,7 +532,7 @@ pour(){V.digger=false;
   return card('The lorry can’t reach',shut()?'There’s a house in the way, and the driver wants to be gone in 45 minutes.':'The side access is too narrow, and the driver wants to be gone in 45 minutes.',[[`${shut()?'Pump it over the roof':'Bring in a concrete pump'}, ${gbp(c)}`,known('access')?'You measured the access, so it’s already booked':'Short-notice rate',()=>{S.extra+=c;S.access='pump';doPour()}],[shut()?'Barrow it through the house':'Barrow it round by hand','No hire cost, but a day of sore backs and waiting time',()=>{S.delay++;if(shut())mood(-.3);S.access='barrow';mood(-.1);doPour()}]])}
  if(S.filled<1)return doPour();
  card('Footings are in','Good pour. Leave it to go off, then the bricklayers can start.',[['Bring in the bricklayers','',()=>go('floor')]])},
-async floor(msg=''){V.digger=false;V.truck=null;V.bubble=null;if(!S.dpc&&!S.mats.includes('brick'))return order('brick',()=>G.floor());
+async floor(msg=''){V.digger=false;V.truck=null;V.bubble=null;if(!S.dpc&&tool('mixer'))return;if(!S.dpc&&!S.mats.includes('brick'))return order('brick',()=>G.floor());
  if(!S.dpc)return card('Walls up to DPC','The damp-proof course stops wet climbing the walls. How far above the ground should it go?',[
   ['150 mm above the ground','Two courses of brick showing',()=>{S.dpc=1;G.floor()}],
   ['Level with the lawn','Saves £200 of bricks. The inspector may have a view.',()=>{S.dpc=2;S.extra-=200;G.floor()}]]);
@@ -537,15 +550,14 @@ async floor(msg=''){V.digger=false;V.truck=null;V.bubble=null;if(!S.dpc&&!S.mats
    return card('Floor inspection failed',bad.map(b=>b[0]).join(' '),[[`Put it right, ${gbp(m)}`,`${d} day${d>1?'s':''} lost`,()=>{S.extra+=m;S.delay+=d;mood(-.3);S.finsp=true;if(bad.some(b=>b[1]===1400)){S.base='beam';S.lay=5;V.lay=5}G.floor()}]])}
   V.bubble=['Lovely job. That’s a pass.',9.2,10,2];return card('Floor inspection passed','The building inspector has checked the DPC, the membrane and the insulation. Carry on up.',[['Build up to plate height','',()=>{S.finsp=true;mood(.1);go('shell')}]])}
  card('Floor signed off','Put right and passed. Carry on up.',[['Build up to plate height','',()=>go('shell')]])},
-async shell(){V.bubble=null;
+async shell(){V.bubble=null;if(S.wall<.55&&tool('steps'))return;
  if(S.wall<.55){card('Walls going up','Brick outside, insulation in the cavity, block inside.');await to('wall',.55,4200);S.wall=.55}
  if(C.morale<2.6&&trouble('walkoff'))return;
  if(shut()&&S.way!=='crane'&&trouble('carry'))return;
- if(own('oldvan')&&!own('newvan')&&S.j%2===C.lap%2&&trouble('van'))return;
  if(oneOf(['nice','helpful','demand','hard'].includes(S.att)?S.att:'',S.tr.mid,...S.chg.filter(c=>EARLY.includes(c))))return;
  if(S.wall<1){card('Up to plate height','Lintels in over the openings, then the last few courses and the timber wall plate on top.');await to('wall',1,3500);S.wall=1}
  card('Wall plate on','The walls are up and level, ready for the roof.',[['Start the roof','',()=>go('roof')]])},
-async roof(){V.bubble=null;const pit=S.roof==='pitched';if(!S.roofOn&&!S.mats.includes('roof'))return order('roof',()=>G.roof());if(C.morale<2.6&&trouble('walkoff'))return;
+async roof(){V.bubble=null;const pit=S.roof==='pitched';if(S.roofOn<.4&&tool('saw'))return;if(!S.roofOn&&!S.mats.includes('roof'))return order('roof',()=>G.roof());if(C.morale<2.6&&trouble('walkoff'))return;
  if(!S.scaf)return card('Working at height','The roof is next, and everyone will be up there.',[
   ['Get the scaffold up','Already in your quote',()=>{S.scaf=1;G.roof()}],
   ['Work off ladders, save £700','Quicker, until somebody reports you',()=>{S.scaf=2;S.extra+=300;S.delay+=2;mood(-.3);V.bubble=['Everybody down. Now.',9.2,10,2];card('Site shut down','A safety inspector was driving past. You lose two days, pay £300 for the visit, and put the scaffold up anyway.',[['Put the scaffold up','',()=>G.roof()]])}]]);
@@ -558,7 +570,7 @@ async roof(){V.bubble=null;const pit=S.roof==='pitched';if(!S.roofOn&&!S.mats.in
  if(S.doors!=='bifold'&&oneOf(S.tr.late))return;
  if(!S.glz){card('Windows and doors',`${DOORS[S.doors][0]} going in, with ${S.frame} frames. Then it’s watertight.`);await to('glz',1,3000);S.glz=1}
  card('Watertight','Nothing is getting in now. Time to take a look inside.',[['Start the inside','',()=>go('inside')]])},
-async inside(msg=''){V.bubble=null;if(S.way==='bare'&&trouble('carpet'))return;const has=k=>S.ins.includes(k)||k==='knock'&&!J().knock,left=INS.filter(k=>!has(k[0]));
+async inside(msg=''){V.bubble=null;if(!S.ins.length&&tool('drill'))return;if(S.way==='bare'&&trouble('carpet'))return;const has=k=>S.ins.includes(k)||k==='knock'&&!J().knock,left=INS.filter(k=>!has(k[0]));
  if(has('elec')&&S.tr.inT==='sparky'&&!has('plumb')&&trouble('sparky'))return;
  if(has('board')&&S.tr.inT==='nail'&&trouble('nail'))return;
  if((has('elec')||has('plumb'))&&oneOf(...S.items.filter(i=>!S.inc.includes(i)).map(i=>'miss:'+i)))return;
@@ -572,12 +584,33 @@ async inside(msg=''){V.bubble=null;if(S.way==='bare'&&trouble('carpet'))return;c
  V.bubble=['Here’s your certificate.',9,10,2];card('Final inspection passed','Building control has signed it off and the completion certificate is on its way.',[['Hand over the keys','',()=>go('done')]])},
 done(){const late=S.delay;if(!S.final){if(late>3)mood(-.5);S.final=true;C.day=S.start+days()+S.delay;S.p=profit();S.rep=Math.round(S.mood)+(S.fame||0)+(S.att==='hard'&&S.mood>=3.5?2:0);delete C.deal[S.j];
   const w=Math.ceil(Math.max(1,days()+S.delay)/5);S.weeks=w;S.over=w*(running()+wages(k=>['off','est'].includes(k)));S.second=st('mgr')?w*2600:0;S.repaid=Math.min(C.loan,C.pay);C.loan-=S.repaid;if(C.loan<1)C.loan=C.pay=0;S.net=S.p-S.over+S.second-S.repaid;
-  C.stars=(C.stars*(C.count+2)+S.mood)/(C.count+3);C.cash+=S.net-(S.led?S.got+S.credit-S.outc:0);C.rep+=S.rep;C.yr.jobs++;C.yr.turn+=S.price;C.yr.net+=S.net;C.count++;C.skip=-1;C.morale=Math.min(5,C.morale+.2);C.done[S.j]={roof:S.roof,doors:S.doors,win:S.win,frame:S.frame,cov:S.cov,two:!!J().two}}
+  C.stars=(C.stars*(C.count+2)+S.mood)/(C.count+3);C.cash+=S.net-(S.led?S.got+S.credit-S.outc:0);C.rep+=S.rep;C.yr.jobs++;C.yr.turn+=S.price;C.yr.net+=S.net;C.count++;C.vanAge++;C.skip=-1;C.morale=Math.min(5,C.morale+.2);C.done[S.j]={roof:S.roof,doors:S.doors,win:S.win,frame:S.frame,cov:S.cov,two:!!J().two}}
  const p=S.p;V.confetti=1;V.bubble=[S.mood>=4?'Oh, it’s beautiful!':S.mood>=3?'Very nice, thank you.':'Well… it’s finished.',...(shut()?[9.1,8.8,2.2]:[10.3,8.8,2.2])];
  card((S.net??p)>6000&&S.mood>=3?'A proper good job':(S.net??p)>0?'Finished, and in profit':'Finished, but it cost you',S.att==='hard'&&S.mood>=3.5?'Nobody has ever pleased them before. That’s 2 extra reputation, because the whole town knows it.':S.mood>=4?'They’ve already told next door about you.':'The next customer will want to see your reviews.',[],
  `<div class="row tot"><span>Yours to keep</span><b>${gbp(S.net??p)}</b></div><div class="row"><span>Cash in the bank now</span><b>${gbp(C.cash)}</b></div><div class="row"><span>Final price</span><b>${gbp(S.price)}</b></div><div class="row"><span>What it cost you</span><b>${gbp(S.price-p)}</b></div><div class="row"><span>Finished</span><b>${dm(C.day)}</b></div><div class="row"><span>Days late</span><b>${Math.max(0,late)}</b></div><div class="row"><span>Customer rating</span><b>${S.mood.toFixed(1)} out of 5</b></div><div class="row"><span>Reputation earned</span><b>+${S.rep}</b></div><div class="row"><span>Profit on the job</span><b>${gbp(p)}</b></div>${S.weeks?`<div class="row"><span>Your wage and running costs, ${S.weeks} weeks</span><b>${gbp(-S.over)}</b></div>${S.second?`<div class="row"><span>Your second site</span><b>+${gbp(S.second)}</b></div>`:''}${S.repaid?`<div class="row"><span>Loan repayment</span><b>${gbp(-S.repaid)}</b></div>`:''}`:''}`);
  next('Back to town',()=>go('town'))}
 };
+// Setting up: what’s in your toolbox, which van, then which tools to buy
+function setup(msg=''){const loans=[2500,5000,10000].filter(n=>n*1.1<=limit()-C.loan).map(n=>[`Borrow ${gbp(n)} from the bank`,`Pay back ${gbp(n*1.1)}, at ${gbp(n*.22)} after each job`,()=>{borrow(n);snd.cash();setup()}]),row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+ const list=(ids,sel)=>`<div class="opts pick">${ids.map(id=>`<button data-k="tool" data-v="${id}" aria-pressed="${sel.includes(id)}"><span>${kit(id)[1]}<em>${kit(id)[3]}</em></span><small>${gbp(kit(id)[2])}</small></button>`).join('')}</div>`;
+ if(C.setup==='tick'){const got=TOOLS.filter(own);card('What’s in your toolbox?',msg||`Tick the tools you already own, up to ${C.tick}. You can buy the rest.`,[],list(TOOLS,got));
+  panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v,y=panel.scrollTop;if(own(v))C.kit=C.kit.filter(k=>k!==v);else if(got.length<C.tick)C.kit.push(v);else return setup(`That’s ${C.tick} already. Untick one to swap it.`);setup();panel.scrollTop=y});
+  return next(got.length?`Next, with ${got.length} tool${got.length>1?'s':''}`:'I haven’t got any',()=>{C.setup='van';setup()})}
+ if(C.setup==='van'){const o=forSale('vans').filter(k=>k[2]<=C.cash);
+  return card('Now you need a van',`You have ${gbp(C.cash)}${C.loan?` and you owe ${gbp(C.loan)}`:''}. ${C.kit.length<TOOLS.length?'Keep some back for tools, wages and materials.':'Keep some back for wages and materials.'}`,[...o.map(k=>[`${k[1]}, ${gbp(k[2])}${k[0]==='lease'?' now':''}`,`${k[3]} Leaves you ${gbp(C.cash-k[2])}.`,()=>{buy(k[0]);C.sel=own('tools')?[]:['tools'];C.setup=forSale('tools').length?'tools':'';G.town()}]),...loans],o.length?'':'<p class="soft">You can’t afford any of them yet, so you’ll need to borrow.</p>')}
+ const sel=C.sel||[],sum=sel.reduce((a,id)=>a+kit(id)[2],0),need1=!own('tools')&&!sel.includes('tools'),short=sum>C.cash;
+ card('Which tools will you buy?',msg||(own('tools')?'':'You can’t start without hand tools. ')+'Anything you leave out can be hired or bought when a job needs it.',short||C.cash-sum<500?loans:[],list(forSale('tools').map(k=>k[0]),sel)+row('In the bank',gbp(C.cash))+row('These tools',gbp(sum))+row(short?'You’re short by':'Left for wages and materials',gbp(Math.abs(C.cash-sum)))+'<div style="height:10px"></div>');
+ panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v,y=panel.scrollTop;C.sel=sel.includes(v)?sel.filter(k=>k!==v):[...sel,v];setup();panel.scrollTop=y});
+ const b=next(need1?'You need hand tools to start':short?`You’re ${gbp(sum-C.cash)} short`:sum?`Buy for ${gbp(sum)}, leaves ${gbp(C.cash-sum)}`:'Look for work',()=>{sel.forEach(buy);C.sel=[];C.setup='';G.town('jobs')});b.disabled=need1||short}
+// A job needs a tool you haven’t got: buy it, hire it or manage. True if it stopped to ask.
+const HIRE={laser:[60,'Set out by eye and string line','It’s nearly square. A day lost putting it right.',1,0,'You need a laser level','The footings have to be square, level and in the right place.'],
+ breaker:[130,'Use a sledgehammer','Free, but a day slower and everybody aches',1,0,'You need a breaker','There’s a thick concrete base under here, and it has to come out first.'],
+ mixer:[120,'Mix it all by hand','Free, but a day slower',1,0,'You need a cement mixer','There are about four thousand bricks and blocks to lay, and they all need mortar.'],
+ steps:[70,'Stand on a stack of blocks','Free, until the customer sees it',0,-.3,'You need steps and trestles','The walls are above shoulder height now.'],
+ saw:[110,'Cut every timber with a handsaw','Free, but a day slower',1,0,'You need a chop saw','Every timber in the roof has to be cut to length and angle.'],
+ drill:[90,'Borrow the electrician’s','Free, but you’re always waiting for it. A day lost.',1,0,'You need drills and drivers','Plasterboard, sockets, doors and skirting all need fixing.']};
+function tool(id){if(own(id)||S.hired.includes(id))return false;const[h,by,note,d,m,t,why]=HIRE[id],p=kit(id)[2],on=()=>{V.tool='';G[S.stage]()};V.tool=id;
+ card(t,`${why} You have ${gbp(C.cash)} in the bank.`,[...(C.cash>=p?[[`Buy one, ${gbp(p)}`,'It comes out of your bank today, and it’s yours for every job',()=>{buy(id);on()}]]:[]),[`Hire one for this job, ${gbp(h)}`,C.cash<p?'You can’t afford to buy one yet':'You’ll be paying again next time',()=>{S.extra+=h;S.hired.push(id);on()}],[by,note,()=>{S.delay+=d;if(m)mood(m);S.hired.push(id);on()}]]);return true}
 const LAYERS={
 slab:[['Hardcore','Tipped, levelled and whacked down hard.','Tipped, levelled and whacked down hard.','#a59c8c'],['Damp-proof membrane','','Lapped up the walls to meet the DPC.','#2f6fb0'],['Insulation boards','','Cut tight, joints taped.','#dfe3e2'],['Concrete slab','','Poured, tamped and floated smooth.','#c9c9c0']],
 beam:[['Concrete beams','','Lifted in from wall to wall.','#8f9189'],['Infill blocks','','Dropped in between the beams.','#a9aba3'],['Damp-proof membrane','','Lapped up the walls to meet the DPC.','#2f6fb0'],['Insulation boards','','Cut tight, joints taped.','#dfe3e2'],['Screed','','Pumped in and levelled off.','#d2cfc4']]};
@@ -615,7 +648,7 @@ permit:()=>({bub:['Whose skip is this?',8,11,2],t:'The skip permit has run out',
 bats:()=>({bub:['Something’s moving up here!',8,11,2],t:'There are bats in the old roof',d:'They’re protected, so you can’t touch the join until somebody has checked.',o:[['Get a bat survey, £380','Done tomorrow. They only roost there in summer.',()=>{S.extra+=380}],['Work round the other end first','Free, but two days slower',()=>{S.delay+=2}]]}),
 birds:()=>({bub:['There’s a nest in the gutter.',8,11,2],t:'A blackbird has moved in',d:'There are three eggs, and the customer has given her a name.',o:[['Leave that corner until last','A day lost, and everybody’s friend',()=>{S.delay++;mood(.4)}],['Fence it off and work round it, £60','No time lost',()=>{S.extra+=60;mood(.1)}]]}),
 walkoff:()=>{const x=S.crew*180;return{bub:['Nobody’s here, boss.',8,11,2],t:'Your crew haven’t turned up',d:'They’re fed up with being messed about, and another firm across town pays for every day.',o:[[`Say sorry and make it right, ${gbp(x)}`,'Back by dinner time, and they’ll stay',()=>{S.extra+=x;C.morale=3.8}],['Find a new gang','Two days lost, and they don’t know the job',()=>{S.delay+=2;C.morale=3.2}]]}},
-van:()=>({bub:['It won’t start again, boss.',8,11,2],t:'The old van’s died',d:'You’re stuck at the builders’ merchant with half a ton of blocks on board.',o:[['Pay for the repair, £380','Back on the road by lunch',()=>{S.extra+=380}],['Fix it yourself','Free, but a day lost',()=>{S.delay++}]]}),
+van:()=>{const big=C.vanAge+(own('banger')?1:0)>=2,x=big?1150:own('midvan')?240:380;return{bub:[big?'That’s the gearbox gone, boss.':'It won’t start again, boss.',8,11,2],t:big?'The van’s had it':'The van won’t start',d:big?'It’s on the back of a recovery lorry, and the garage has gone very quiet.':'You’re stuck at the builders’ merchant with half a ton of blocks on board.',o:[[`Pay for the repair, ${gbp(x)}`,big?'A new gearbox in an old van. A day lost.':'Back on the road by lunch',()=>{S.extra+=x;if(big){S.delay++;C.vanAge=Math.max(0,C.vanAge-2)}}],big?['Hire a van until this job’s done, £480','The old one can wait',()=>{S.extra+=480}]:['Fix it yourself','Free, but a day lost',()=>{S.delay++}],...(C.cash>=900?[['Get rid of it and lease a new one, £900',`Then £85 a week. ${gbp(worth1())} back for the old one.`,()=>{buy('lease')}]]:[])]}},
 carry:()=>({bub:['Where d’you want these?',9.1,7.4,2],t:'Twelve pallets on the pavement',d:'The bricks and blocks are out on the street, and they all have to come through the hallway.',o:[['Pay labourers for the day, £400','A chain of hands, done by teatime',()=>{S.extra+=400}],['The crew can carry them','Free, but two days of walking and a parking fine to argue about',()=>{S.delay+=2}]]}),
 carpet:()=>({bub:['Look at my carpet!',9.1,8.8,2.2],t:'The hallway is ruined',d:'Weeks of boots and barrows with nothing covering the floor. There’s clay up the stairs.',o:[['Buy a new carpet, £950','And say sorry',()=>{S.extra+=950;mood(-.3)}],['Hire a carpet cleaner, £90','It doesn’t come out',()=>{S.extra+=90;mood(-1)}]]}),
 bricks:()=>({bub:['These aren’t the right bricks!',8,11,2],t:'Wrong bricks delivered',d:'Two pallets have turned up in the wrong colour.',o:[['Send them back','A day lost waiting',()=>{S.delay++}],['Use them anyway','No delay. They might not notice.',()=>{mood(-.7)}]]}),
@@ -670,7 +703,7 @@ const market=()=>{const o=[S.roof,S.doors,S.frame,S.inc];Object.assign(S,J().wan
 const rivals=()=>RIVALS.map((x,i)=>({n:x[0],r:x[1],p:Math.round(market()*S.rv[i]/50)*50}));
 // Customers weigh price against reputation: each star is worth 4%, and a good first visit helps too
 const worth=(p,r,b=0)=>p*(1-.04*(r-3)-b);
-const edge=()=>(S.mood-3.5)*.1+({deposit:-.02,end:.02}[S.terms]||0)+(own('newvan')?.01:0)+(st('off')?.02:0)-['roof','doors','frame'].filter(k=>S[k]!==J().want[k]).length*.03;
+const edge=()=>(S.mood-3.5)*.1+({deposit:-.02,end:.02}[S.terms]||0)+(['newvan','lease'].includes(myvan())?.01:0)+(st('off')?.02:0)-['roof','doors','frame'].filter(k=>S[k]!==J().want[k]).length*.03;
 function board(q,win){const R=rivals(),all=[{n:C.name||'You',r:C.stars,p:q,me:1},...R].sort((a,b)=>a.p-b.p);return all.map(x=>`<div class="bid${x.me?' me':''}"><span>${esc(x.n)}<small>${x.r.toFixed(1)} out of 5${x.n===win?', chosen':''}</small></span><b>${gbp(x.p)}</b></div>`).join('')+'<div style="height:12px"></div>'}
 function decide(q){const B=budget(),R=rivals().filter(x=>x.p<=B*1.05),best=R.sort((a,b)=>worth(a.p,a.r)-worth(b.p,b.r))[0],mineW=worth(q,C.stars,edge()),over=q>B*1.05,firm=esc(C.name||'You');
  S.tries=(S.tries||0)+1;
@@ -910,7 +943,7 @@ function bubble([t,x,y,z]){g.font=`600 ${Math.max(14,c*.62)}px Barlow,sans-serif
 let last=0;
 function yard(){flat(0,1,11,9,0,'#b9b5a6');box(.5,1.2,0,5,3.4,2.8,'#4d5a62');fy(1.2,3.6,0,2.1,4.6,'#cddc29');fy(4,5,1,1.9,4.6,'#a9d6e6');for(const i of[0,1,2])box(7+i*1.2,1.4,0,1,.9,.7,'#c17a58');
  const van=(x,y,col)=>{shadow(x,y,1.2);obox(x,y,.3,3,1.4,1.5,0,col);obox(x+1.8,y,.3,.9,1.4,.9,0,'#cddc29');for(const d of[-1,1.7])blob(x+d,y+.75,.3,.3,'#222')};
- if(own('newvan'))van(2.3,7.4,'#f3f4ee');else if(own('oldvan'))van(2.3,7.4,'#a58f73');if(own('van2'))van(2.3,9.4,'#f3f4ee');
+ if(own('newvan'))van(2.3,7.4,'#f3f4ee');else if(myvan())van(2.3,7.4,{banger:'#8d6b4f',oldvan:'#a58f73',midvan:'#9fb4c4',lease:'#e4e9ee'}[myvan()]);if(own('van2'))van(2.3,9.4,'#f3f4ee');
  if(own('tipper')){shadow(8,10.6,1.6);obox(7.6,10.6,.5,3.4,1.7,.9,0,'#d9a514');obox(10,10.6,.4,1.2,1.7,1.7,0,'#f3f4ee');for(const d of[-1.2,2.4])blob(7.6+d,11.5,.36,.36,'#222')}
  if(own('office')){box(-5.5,1.5,0,4.8,4,4.4,'#e8dcc0');for(const z of[.8,2.8])for(const x of[-5,-3.4,-2])fy(x,x+1,z,z+1,5.5,'#8ec3d8');box(-5.7,1.3,4.4,5.2,4.4,.25,'#4d5560')}
  for(let i=0;i<Math.min(9,heads());i++)person({x:12+(i%2)*.9,y:.8+i*1.15,ph:i,top:i&&i%2?'#f08a24':'#cddc29',skin:SKIN[i%4],hat:HAT[i%4]});
@@ -969,7 +1002,7 @@ function frame(now){dock.classList.toggle('more',panel.scrollHeight-panel.scroll
  if(V.rain>0){g.fillStyle=`rgba(40,60,80,${.35*V.rain})`;g.fillRect(0,0,W,H);g.strokeStyle='rgba(215,232,240,.6)';g.lineWidth=1.5;g.beginPath();for(let i=0;i<130*V.rain;i++){const x=(i*97.3)%W,y=(i*53.7+T*900+i*i)%H;g.moveTo(x,y);g.lineTo(x-4,y+15)}g.stroke()}
  if(V.confetti&&!still)for(let i=0;i<60;i++){const t=(T*.18+i*.137)%1;g.fillStyle=['#cddc29','#fff','#f08a24','#2d7fd0'][i%4];g.fillRect(x0+(i*131%997)/997*fw+Math.sin(T*2+i)*12,y0+t*fh,7,10)}
  if(V.bubble)bubble(V.bubble);requestAnimationFrame(frame)}
-const start=d=>{if(!d?.C)try{d=JSON.parse(localStorage.getItem('builder-tycoon'))}catch{}if(d?.C&&d.S){C={...newFirm(),...d.C};if(!d.C.v){C.v=2;C.begun=!!C.name;C.kit=[...new Set([...C.kit.filter(k=>k!=='van'),'tools','oldvan',...(C.kit.includes('van')?['newvan']:[])])];if(!C.name)C=newFirm();if(C.count)C.stars=Math.max(2,Math.min(5,C.rep/C.count))}S={...fresh(d.S.j),...(d.S.att||['town','meet'].includes(d.S.stage)?{}:{att:'',paper:'full',items:[],drawn:[],scoped:2}),way:d.S.dug||d.S.filled?'drive':'',pwall:d.S.dug?1:0,...(['town','meet','quote','plan'].includes(d.S.stage)?{}:{traf:2,muck:1,poured:1,clr:d.S.dug||d.S.stage!=='dig'?2:0}),brief:d.S.stage!=='meet'||d.S.asked.length>0,...d.S};if(d.C.day===undefined){C.day=C.count*50;C.yr={y:Math.floor(C.day/YEAR),jobs:0,turn:0,net:0}}if(S.led&&S.start===undefined)S.start=C.day;if(S.stage==='build')Object.assign(S,{stage:'floor',wall:0,roofOn:0,win:false})}V=view();if(S.stage==='dig'&&S.dug)[V.dx,V.dy,V.da]=spot(Math.min(11,S.dug));enter();requestAnimationFrame(frame)};
+const start=d=>{if(!d?.C)try{d=JSON.parse(localStorage.getItem('builder-tycoon'))}catch{}if(d?.C&&d.S){C={...newFirm(),...d.C};if(!d.C.v){C.v=2;C.begun=!!C.name;C.kit=[...new Set([...C.kit.filter(k=>k!=='van'),'tools','oldvan',...(C.kit.includes('van')?['newvan']:[])])];if(!C.name)C=newFirm();if(C.count)C.stars=Math.max(2,Math.min(5,C.rep/C.count))}S={...fresh(d.S.j),...(d.S.att||['town','meet'].includes(d.S.stage)?{}:{att:'',paper:'full',items:[],drawn:[],scoped:2}),way:d.S.dug||d.S.filled?'drive':'',pwall:d.S.dug?1:0,...(['town','meet','quote','plan'].includes(d.S.stage)?{}:{traf:2,muck:1,poured:1,clr:d.S.dug||d.S.stage!=='dig'?2:0}),brief:d.S.stage!=='meet'||d.S.asked.length>0,...d.S};if((d.C.v||0)<3){if(C.kit.includes('tools'))C.kit=[...new Set([...C.kit,...TOOLS])];if(C.kit.includes('newvan'))C.kit=C.kit.filter(k=>k!=='oldvan');C.vanAge=Math.min(2,C.count);C.v=3}if(d.C.day===undefined){C.day=C.count*50;C.yr={y:Math.floor(C.day/YEAR),jobs:0,turn:0,net:0}}if(S.led&&S.start===undefined)S.start=C.day;if(S.stage==='build')Object.assign(S,{stage:'floor',wall:0,roofOn:0,win:false})}V=view();if(S.stage==='dig'&&S.dug)[V.dx,V.dy,V.da]=spot(Math.min(11,S.dug));enter();requestAnimationFrame(frame)};
 window.claude?.hot?.snapshot(()=>({C,S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
