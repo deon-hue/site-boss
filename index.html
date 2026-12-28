@@ -245,7 +245,7 @@ function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=12;
+const BUILD=13;
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
@@ -376,7 +376,17 @@ const G={
 town(tab='jobs',msg=''){pins=[];V.bubble=null;const left=JOBS.map((j,i)=>i).filter(i=>!C.done[i]);
  if(!C.name){card('Start your building firm','Start on your own, win work against other builders, and grow into a proper building company.',[],'<label for="firm" style="margin:0 0 4px">Name your firm</label><input type="text" id="firm" maxlength="24" autocomplete="off" placeholder="Brick & Sons">');
   const f=()=>{C.name=$('firm').value.trim()||'Brick & Sons';G.town()};$('firm').onkeydown=e=>{if(e.key==='Enter')f()};next('Open for business',f);panel.insertAdjacentHTML('afterbegin','<div class="sign"><svg viewBox="0 0 80 56" aria-hidden="true"><path d="M12 40C12 6 68 6 68 40z" fill="#fff" stroke="#22261c" stroke-width="4"/><path d="M33 15q7-6 14 0v18H33z" fill="#f39a1e" stroke="#22261c" stroke-width="4"/><path d="M5 41h70q0 8-8 8H13q-8 0-8-8z" fill="#fff" stroke="#22261c" stroke-width="4"/></svg><div>Site Boss<small>Run your own building firm</small></div></div>');return}
- if(!C.begun)return card('How are you starting out?','You need a van and tools before anyone will let you quote.',[['You’ve saved £12,000','Enough for an old van and tools, with some left over',()=>{C.cash=12000;C.begun=true;G.town('kit')}],['You’ve got £2,000','Harder. You’ll have to borrow before you can start.',()=>{C.cash=2000;C.begun=true;G.town('money')}]]);
+ if(!C.begun){const set=(cash,f)=>()=>{C.cash=cash;C.begun=true;f?.();G.town()};
+  return card('How are you starting out?','You’ve worked for other people for years. Now you’re going out on your own. What have you got behind you?',[
+   ['£5,000 saved','Two years of putting a bit away. Just enough for an old van and tools.',set(5000)],
+   ['£2,500 saved','Covers the tools, but not the van',set(2500)],
+   ['£800 and your own tools','You’ve been on the tools for years, so you only need a van',set(800,()=>C.kit.push('tools'))],
+   ['£1,000, and £3,000 from your family','They want it back, £600 after each job, but no interest',set(4000,()=>{C.loan+=3000;C.pay+=600})]])}
+ if(!ready()&&!C.count&&!C.shop){const T=own('tools'),V1=own('oldvan')||own('newvan'),x=(V1?0:3500)+(T?0:1200),what=T?'an old van':V1?'hand tools':'an old van and hand tools',buy=()=>{C.cash-=x;if(!V1)C.kit.push('oldvan');if(!T)C.kit.push('tools');snd.cash();G.town('jobs')};
+  return card(T?'You need a van':V1?'You need tools':'You need a van and tools',`${what[0].toUpperCase()+what.slice(1)} will cost ${gbp(x)}, and you have ${gbp(C.cash)}. You’ll also need money for wages and materials before your first customer pays you.`,[
+   ...(C.cash>=x?[[`Buy with your own money, ${gbp(x)}`,`No debt, but only ${gbp(C.cash-x)} left in the bank`,buy]]:[]),
+   ...[2500,5000,10000].filter(n=>C.cash+n>=x).slice(0,C.cash>=x?3:2).map(n=>[`Borrow ${gbp(n)} from the bank`,`Leaves you ${gbp(C.cash+n-x)}. Pay back ${gbp(n*1.1)}, at ${gbp(n*.22)} after each job.`,()=>{borrow(n);buy()}]),
+   ['Look round first','See everything for sale and all the loans',()=>{C.shop=true;G.town('kit')}]])}
  if(C.cash<0&&limit()-C.loan<-C.cash){card('You’ve run out of money',`${esc(C.name)} finished ${C.count} job${C.count===1?'':'s'}, but the bank won’t lend any more. Keep more in hand next time.`);next('Start a new firm',()=>{C=newFirm();G.town()});return}
  if(Math.floor(C.day/YEAR)>C.yr.y){const y=C.yr;card(`Year ${y.y+1} is done`,`${dm(C.day)}. ${y.jobs?`${y.jobs} job${y.jobs>1?'s':''} finished in twelve months. That’s about right for a firm doing extensions properly.`:'Not a single job finished this year.'}`,[],`<div class="row tot"><span>Kept after costs</span><b>${gbp(y.net)}</b></div><div class="row"><span>Turnover</span><b>${gbp(y.turn)}</b></div><div class="row"><span>Customer rating</span><b>${C.stars.toFixed(1)} out of 5</b></div><div class="row"><span>In the bank</span><b>${gbp(C.cash)}</b></div>`);next(`Start year ${Math.floor(C.day/YEAR)+1}`,()=>{C.yr={y:Math.floor(C.day/YEAR),jobs:0,turn:0,net:0};G.town(tab,msg)});return}
  if(C.cash<0)tab='money';
