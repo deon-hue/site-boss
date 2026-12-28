@@ -290,10 +290,11 @@ const heads=()=>1+(C.mate?1:0)+ROLES.reduce((a,x)=>a+st(x[0]),0),level=()=>{cons
 const wages=(only=()=>1)=>ROLES.reduce((a,x)=>a+(only(x[0])?st(x[0])*x[2]:0),0);
 // What the firm costs every week before any work is done: your own wage, vans, office
 // What you did before sets your money, van, tools and what you need to live on. No story on older saved games.
-const STORY={app:{t:'Just out of your apprenticeship',cash:500,kit:['car','tools'],own:400,has:'£500, an old car and hand tools',say:'You live at home, so you only need £400 a week. You’ll probably have to borrow.'},
+const STORY={app:{t:'Just out of your apprenticeship',cash:500,kit:['car','tools'],own:400,has:'£500, an old car and hand tools',say:'You live at home, so you need £400 a week for the first year. You’ll probably have to borrow.'},
  ten:{t:'Ten years working for a builder',cash:2500,kit:['oldvan','tools','drill','saw','laser','steps'],own:700,age:1,has:'£2,500, an old medium van and most of the tools',say:'You need £700 a week, and the van breaks down.'},
  office:{t:'Left an office job with savings',cash:7500,kit:[],own:900,has:'£7,500, but no van and no tools',say:'With a mortgage you need £900 a week, and your first three jobs take longer.'}};
-const ownPay=()=>STORY[C.bg]?.own||700,green=n=>S.grn?Math.max(n+1,Math.round(n*1.2)):n;
+// The apprentice moves out after a year. It only ever changes between jobs, so a job’s figures stay put.
+const ownPay=()=>C.out?700:STORY[C.bg]?.own||700,green=n=>S.grn?Math.max(n+1,Math.round(n*1.2)):n;
 const FIRM=[['Insurance',35],['Accountant and bookkeeping',30],['Phone, software and adverts',25],['Workwear, small tools and repairs',25]],firmCosts=()=>S?.led&&S.stage!=='town'&&!S.o3?[]:FIRM,vanWeek=()=>[...VANS,'van2','tipper'].filter(own).reduce((a,v)=>a+(WEEK[v]||90),0)+finWeek();
 // Everything the company pays for each week, whether there's work or not
 const weekly=()=>[['Your own wage',ownPay()],...(vanWeek()?[['Van, fuel, tax and insurance',vanWeek()]]:[]),...firmCosts(),...(own('office')?[['Yard office',200]]:[])];
@@ -472,7 +473,7 @@ function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=31;
+const BUILD=32;
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
@@ -718,6 +719,7 @@ town(tab='jobs',msg=''){payDay();pins=[];V.bubble=null;const left=JOBS.map((j,i)
  if(C.setup)return setup(msg);if(C.gone&&C.mate)return helperGone();if(own('lease')&&C.fin&&finLeft()<1)return finEnd();if(treatDue()&&!V.award){V.award=1;setTimeout(award,900)}
  if(C.bust||C.cash<0&&lentMax('finance')<-C.cash){card('You’ve run out of money',`${esc(C.name)} finished ${C.count} job${C.count===1?'':'s'}, but the bank won’t lend any more. Keep more in hand next time.`);next('Start a new firm',()=>{C=newFirm();G.town()});return}
  if(Math.floor(C.day/YEAR)>C.yr.y){const y=C.yr;card(`Year ${y.y+1} is done`,`${dm(C.day)}. ${y.jobs?`${y.jobs} job${y.jobs>1?'s':''} finished in twelve months. That’s about right for a firm doing extensions properly.`:'Not a single job finished this year.'}`,[],`<div class="row tot"><span>Kept after costs</span><b>${gbp(y.net)}</b></div><div class="row"><span>Turnover</span><b>${gbp(y.turn)}</b></div><div class="row"><span>Customer rating</span><b>${revTxt()}</b></div><div class="row"><span>In the bank</span><b>${gbp(C.cash)}</b></div>`);next(`Start year ${Math.floor(C.day/YEAR)+1}`,()=>{C.yr={y:Math.floor(C.day/YEAR),jobs:0,turn:0,net:0};G.town(tab,msg)});return}
+ if(C.bg==='app'&&!C.out&&C.day>=YEAR){C.out=1;save();card('You’ve moved out',`You’ve been in business for a year, and it’s time you had your own place. You’ve got rent and bills to pay now, so you need ${gbp(700)} a week instead of ${gbp(400)}.`,[],`<div class="row"><span>Costs every week, with your own wage</span><b>${gbp(running())}</b></div>`+'<p class="soft">Your next quotes have to cover it.</p>');return next('Get the keys',()=>G.town(tab,msg))}
  if(C.cash<0)tab='money';
  if(!left.length){card('You’ve built the whole street',`${gbp(C.cash)} in the bank and a reputation of ${Math.round(C.rep)}. Take ${esc(C.name)} to the next town, where the budgets are bigger.`);next('Move to the next town',()=>{C.done={};C.deal={};C.lap++;G.town()});return}
  let open=left.filter(i=>minOf(i)<=C.rep);if(!open.length)open=[left.reduce((a,b)=>minOf(a)<minOf(b)?a:b)];pins=open;
