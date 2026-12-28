@@ -313,7 +313,7 @@ function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=24;
+const BUILD=25;
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
@@ -321,7 +321,7 @@ let knows=false;const say=()=>{$('upnext').textContent=dock.classList.contains('
 function learnt(){if(!knows){knows=true;say()}}
 function shutDock(v){dock.classList.toggle('shut',v);$('peek').setAttribute('aria-expanded',!v);queueMicrotask(say);$('peekt').textContent=v?S.stage==='town'?'Show the menu':'Show the question':S.stage==='town'?'See the town':'See the site'}
 $('peek').onclick=()=>shutDock(!dock.classList.contains('shut'));
-const NEXT={meet:'price the job',quote:'plan the build',plan:'clear the site',dig:'inspection, then concrete',pour:'walls up to DPC',floor:'walls up to the roof',shell:'the roof',roof:'work inside',inside:'hand over the keys',done:'pick another job'};
+const NEXT={meet:'price the job',quote:'plan the build',plan:'clear the site',dig:'inspection, then concrete',pour:'get the bricks in',floor:'walls up to the roof',shell:'the roof',roof:'work inside',inside:'hand over the keys',done:'pick another job'};
 const upnext=()=>S.stage==='town'?!C.name?'First: name your firm':['wheels','van'].includes(C.setup)?'Next: your tools':C.setup==='ready'?'Next: your first call':C.setup?'Next: open for business':!C.begun?'Next: your van or car':!ready()?'First: buy a van and tools':C.booked?'Next: start your next job':'Next: go and meet them':'Next: '+(S.stage==='quote'&&S.scoped<2?'put a price on it':S.stage==='plan'&&!planned()?'choose your crew':S.stage==='plan'&&!S.way?'sort out access':S.stage==='dig'&&S.clr<2?'dig the footings':NEXT[S.stage]);
 function card(title,text,opts=[],extra=''){hud();cue(title);$('upnext').textContent=upnext();shutDock(false);panel.innerHTML=`<h1>${title}</h1><p>${text}</p>${extra}<div class="opts">${opts.map((o,i)=>`<button data-i="${i}">${o[0]}${o[1]?`<small>${o[1]}</small>`:''}</button>`).join('')}</div>`;panel.scrollTop=0;panel.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>opts[b.dataset.i][2]());bcStrip()}
 const next=(label,fn)=>{const b=document.createElement('button');b.className='go';b.textContent=label;b.onclick=fn;panel.append(b);return b};
@@ -336,47 +336,152 @@ function startAudio(){if(AC||!soundOn)return;const A=window.AudioContext||window
  const e=AC.createOscillator(),e2=AC.createOscillator(),ef=AC.createBiquadFilter(),ev=AC.createGain(),chug=AC.createGain(),lfo=AC.createOscillator(),ld=AC.createGain();
  e.type='sawtooth';e.frequency.value=46;e2.type='square';e2.frequency.value=69;ef.type='lowpass';ef.frequency.value=480;ev.gain.value=0;chug.gain.value=.7;lfo.frequency.value=13;ld.gain.value=.3;
  lfo.connect(ld);ld.connect(chug.gain);e.connect(ef);e2.connect(ef);ef.connect(chug);chug.connect(ev);ev.connect(out);e.start();e2.start();lfo.start();
- loops={rain:loop('highpass',1800),pour:loop('bandpass',480),engine:ev,pitch:e.frequency}}
+ const le=AC.createOscillator(),le2=AC.createOscillator(),lf=AC.createBiquadFilter(),lv=AC.createGain();le.type='sawtooth';le2.type='sawtooth';le.frequency.value=33;le2.frequency.value=50;lf.type='lowpass';lf.frequency.value=260;lv.gain.value=0;le.connect(lf);le2.connect(lf);lf.connect(lv);lv.connect(out);le.start();le2.start();
+ const drum=loop('lowpass',300),dl=AC.createOscillator(),dg=AC.createGain(),dv=AC.createGain();drum.disconnect();dv.gain.value=.55;dl.frequency.value=1.3;dg.gain.value=.45;dl.connect(dg);dg.connect(dv.gain);drum.connect(dv);dv.connect(out);dl.start();
+ loops={wind:loop('bandpass',330),road:loop('lowpass',210),patter:loop('lowpass',620),spray:loop('highpass',2600),mixer:drum,lorry:lv,lp:le.frequency,lp2:le2.frequency,rain:loop('highpass',1800),pour:loop('bandpass',480),engine:ev,pitch:e.frequency}}
 const live=()=>AC&&soundOn&&AC.state==='running';
-function tone(f,d,{type='sine',v=.2,to:f2,at=0,atk=.005}={}){if(!live())return;const t=AC.currentTime+at,o=AC.createOscillator(),g1=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g1.gain.setValueAtTime(.0001,t);g1.gain.linearRampToValueAtTime(v,t+atk);g1.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g1);g1.connect(out);o.start(t);o.stop(t+d+.02)}
-function hiss(d,f,{v=.3,type='bandpass',q=1,at=0,to:f2}={}){if(!live())return;const t=AC.currentTime+at,n=AC.createBufferSource(),b=AC.createBiquadFilter(),g1=AC.createGain();n.buffer=noiseBuf;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);g1.gain.setValueAtTime(v,t);g1.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(b);b.connect(g1);g1.connect(out);n.start(t,Math.random());n.stop(t+d+.02)}
+let vol=1;
+function tone(f,d,{type='sine',v=.2,to:f2,at=0,atk=.005}={}){if(!live())return;v*=vol;const t=AC.currentTime+at,o=AC.createOscillator(),g1=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g1.gain.setValueAtTime(.0001,t);g1.gain.linearRampToValueAtTime(v,t+atk);g1.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g1);g1.connect(out);o.start(t);o.stop(t+d+.02)}
+function hiss(d,f,{v=.3,type='bandpass',q=1,at=0,to:f2}={}){if(!live())return;v*=vol;const t=AC.currentTime+at,n=AC.createBufferSource(),b=AC.createBiquadFilter(),g1=AC.createGain();n.buffer=noiseBuf;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);g1.gain.setValueAtTime(v,t);g1.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(b);b.connect(g1);g1.connect(out);n.start(t,Math.random());n.stop(t+d+.02)}
 const tune=(ns,gap,o)=>ns.forEach((f,i)=>tone(f,.32,{type:'triangle',v:.2,...o,at:i*gap}));
-const snd={horn(){for(const t of[0,.45])for(const f of[349,440])tone(f,t?.7:.25,{type:'square',v:.05,at:t})},
-tap(){tone(520,.06,{type:'triangle',v:.14,to:340})},
+// a noise that swells and fades, like a car going past
+function swell(d,f,{v=.1,type='lowpass',q=.7,to:f2,at=0,peak=.45}={}){if(!live())return;v*=vol;const t=AC.currentTime+at,n=AC.createBufferSource(),b=AC.createBiquadFilter(),g1=AC.createGain();n.buffer=noiseBuf;n.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.linearRampToValueAtTime(f2,t+d);g1.gain.setValueAtTime(.0001,t);g1.gain.linearRampToValueAtTime(v,t+d*peak);g1.gain.linearRampToValueAtTime(.0001,t+d);n.connect(b);b.connect(g1);g1.connect(out);n.start(t,Math.random());n.stop(t+d+.02)}
+// a motor: a buzz through a filter, that can speed up or bog down
+function motor(d,f,{v=.08,to:f2=f,cut=1200,at=0,type='sawtooth'}={}){if(!live())return;v*=vol;const t=AC.currentTime+at,o=AC.createOscillator(),b=AC.createBiquadFilter(),g1=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f2,t+d);b.type='lowpass';b.frequency.value=cut;g1.gain.setValueAtTime(.0001,t);g1.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/3));g1.gain.setValueAtTime(v,t+d*.75);g1.gain.linearRampToValueAtTime(.0001,t+d);o.connect(b);b.connect(g1);g1.connect(out);o.start(t);o.stop(t+d+.02)}
+const rn=(a,b)=>a+Math.random()*(b-a),few=(n,gap,f)=>{for(let i=0;i<n;i++)f(i*gap*rn(.75,1.25),i)};
+const snd={
+// ---- the game itself
+tap(){tone(520,.06,{type:'triangle',v:.1,to:340})},
 good(){tune([659,880],.09)},bad(){tune([220,165],.14,{type:'square',v:.07})},
-ring(){for(let i=0;i<8;i++)tone(i%2?1480:1180,.07,{type:'square',v:.05,at:Math.floor(i/4)*.7+(i%4)*.08})},
 uhoh(){tune([392,311,233],.15,{type:'square',v:.06})},
 pass(){tune([523,659,784,1047],.09)},
 cash(){hiss(.05,5000,{v:.25});tune([1319,1760],.08,{v:.13});hiss(.12,3000,{v:.15,at:.12})},
 fanfare(){tune([523,523,659,784,659,784,1047],.13,{v:.22});tune([262,262,330,392,330,392,523],.13,{v:.12})},
-dig(){hiss(.45,700,{v:.5,to:180,type:'lowpass'});tone(80,.2,{v:.35,to:42})},
-tip(){hiss(.4,420,{v:.45,to:140,type:'lowpass'})},
-hammer(){tone(190,.07,{type:'triangle',v:.4,to:95});hiss(.04,2400,{v:.3})},
-trowel(){Math.random()<.6?(tone(2300,.07,{v:.06}),tone(3150,.05,{v:.04})):hiss(.2,3200,{v:.12,to:2200,q:2})},
-clang(){tone(840,.5,{v:.09});tone(1270,.4,{v:.07});tone(2130,.25,{v:.05})},
-drill(){tone(150,.34,{type:'sawtooth',v:.07,to:240,atk:.04});hiss(.34,2600,{v:.07,q:3})},
-thud(){tone(95,.18,{v:.45,to:45});hiss(.1,500,{v:.25,type:'lowpass'})},
-smash(){tone(70,.4,{v:.5,to:32});hiss(.5,1100,{v:.45,to:220,type:'lowpass'})},
-roller(){hiss(.38,900,{v:.14,to:1700,q:.8})},
+// ---- people, paper and phones
+ring(){for(const c of[0,1.7])for(const a of[0,.5])for(const f of[400,450])for(let i=0;i<9;i++)tone(f,.05,{type:'triangle',v:.1,at:c+a+i*.04})},
+doorbell(){tone(659,.9,{v:.2});tone(1318,.5,{v:.05});tone(523,1.3,{v:.2,at:.5});tone(1046,.7,{v:.05,at:.5})},
+paper(){few(3,.16,a=>swell(rn(.12,.22),rn(2800,4200),{type:'bandpass',v:.16,at:a}))},
+stamp(){hiss(.05,900,{v:.4,type:'lowpass'});tone(120,.1,{v:.3,to:70})},
+keys(){few(7,.07,a=>tone(rn(3000,5200),.12,{v:.045,at:a}))},
+tools(){few(5,.12,a=>{tone(rn(700,1900),.16,{v:.06,at:a});hiss(.05,2500,{v:.1,at:a})});hiss(.09,1400,{v:.3,at:.8});tone(210,.12,{v:.2,at:.8,to:120})},
+kids(){few(7,.19,a=>{const f=rn(620,1150);tone(f,rn(.12,.28),{type:'triangle',v:.03,to:f*rn(.8,1.5),at:a,atk:.03})})},
+bell(){for(const a of[0,.22])for(const f of[2350,3140])tone(f,.4,{v:.07,at:a})},
+// ---- vehicles
+horn(){for(const t of[0,.45])for(const f of[349,440])tone(f,t?.7:.25,{type:'square',v:.05,at:t})},
 beep(){tone(1180,.3,{type:'square',v:.035,atk:.01})},
-bird(){const f=2300+Math.random()*1500;for(let i=0;i<2+Math.random()*3;i++)tone(f,.09,{v:.025,to:f*1.25,at:i*.13})}};
-const HIT={wall:['trowel',.3],lay:['thud',.42],scaf:['clang',.38],roof:['hammer',.26],glz:['drill',.6],knock:['smash',.55],elec:['drill',.55],plumb:['clang',.5],board:['drill',.45],paintd:['roller',.42],floord:['hammer',.3],fit:['hammer',.4]};
+turning(){few(3,.75,(a,i)=>tone(1180,.3,{type:'square',v:.035,atk:.01,at:i*.75}))},
+brakes(){hiss(.55,3600,{v:.3,to:1500,q:.6});hiss(.18,4200,{v:.2,at:.62,q:.6})},
+car(){swell(rn(1.8,2.6),520,{v:.13,to:260});motor(2,92,{v:.018,to:70,cut:300})},
+starter(){few(3,.75,(a,i)=>{for(let k=0;k<6;k++)motor(.09,58-i*9,{v:.16,cut:500,at:i*.75+k*.1})});hiss(.5,500,{v:.25,at:2.3,to:120,type:'lowpass'})},
+pallet(){tone(75,.25,{v:.45,to:38});hiss(.14,700,{v:.35,type:'lowpass'});few(4,.07,a=>tone(rn(420,760),.05,{type:'triangle',v:.09,at:.08+a}))},
+// ---- digging
+dig(){hiss(.45,700,{v:.5,to:180,type:'lowpass'});tone(80,.2,{v:.35,to:42});motor(.6,62,{v:.06,to:48,cut:420})},
+tip(){hiss(.4,420,{v:.45,to:140,type:'lowpass'});few(5,.06,a=>hiss(.04,rn(700,1500),{v:.14,at:.1+a}))},
+spade(){hiss(.12,2600,{v:.3,to:1400,q:1.5});tone(1650,.06,{v:.04});hiss(.22,500,{v:.35,at:.1,to:220,type:'lowpass'})},
+throwsoil(){hiss(.26,600,{v:.35,to:240,type:'lowpass'});few(4,.05,a=>hiss(.03,rn(800,1600),{v:.12,at:.05+a}))},
+load(){few(3,.45,a=>{hiss(.6,480,{v:.45,to:150,type:'lowpass',at:a});tone(66,.25,{v:.3,to:40,at:a})})},
+squeak(){few(3,.24,a=>tone(rn(1500,1800),.12,{v:.02,to:2100,at:a,atk:.04}))},
+// ---- knocking down and clearing up
+sledge(){tone(70,.35,{v:.5,to:32});hiss(.3,1100,{v:.4,to:260,type:'lowpass'})},
+rubble(){few(8,.07,a=>{hiss(.07,rn(400,1500),{v:.24,at:a});tone(rn(120,300),.06,{type:'triangle',v:.12,at:a})})},
+slab(){tone(330,.1,{type:'triangle',v:.2,to:240});hiss(.1,900,{v:.3});tone(90,.2,{v:.3,to:50,at:.05})},
+sheet(){for(const f of[187,291,433,612])tone(f*rn(.96,1.04),.7,{type:'triangle',v:.06});hiss(.35,1800,{v:.18})},
+shatter(){hiss(.3,6000,{v:.22,type:'highpass'});few(9,.05,a=>tone(rn(2600,6000),.14,{v:.035,at:a}))},
+crack(){hiss(.05,1900,{v:.45});hiss(.16,900,{v:.28,at:.04,to:400});tone(240,.09,{type:'triangle',v:.22,to:130})},
+chain(){few(9,.05,a=>tone(rn(1300,2600),.05,{v:.045,at:a}));tone(82,.3,{v:.3,to:45,at:.45});for(const f of[230,370,540])tone(f,.5,{type:'triangle',v:.05,at:.45})},
+post(){tone(640,.12,{type:'triangle',v:.16,to:560});hiss(.05,1500,{v:.3});tone(110,.1,{v:.25,to:60})},
+// ---- bricks, blocks and mortar
+scoop(){hiss(.16,1500,{v:.2,to:2600,q:1.2})},
+spread(){hiss(.24,2700,{v:.13,to:1900,q:2});tone(2900,.08,{v:.018})},
+brick(){tone(910,.05,{type:'triangle',v:.17,to:720});tone(1720,.03,{v:.06});hiss(.05,1500,{v:.16})},
+tapbrick(){tone(1240,.045,{type:'triangle',v:.13,to:1080});hiss(.02,3000,{v:.1})},
+block(){tone(265,.11,{type:'triangle',v:.28,to:180});hiss(.1,800,{v:.28})},
+beam(){tone(64,.35,{v:.45,to:36});tone(250,.16,{type:'triangle',v:.14,to:190});hiss(.2,520,{v:.35,type:'lowpass'})},
+// ---- floors
+stones(){few(10,.035,a=>hiss(.05,rn(900,2600),{v:.17,at:a}));hiss(.4,700,{v:.2,to:400})},
+whacker(){motor(.32,31,{v:.3,cut:260,type:'square'});few(6,.05,a=>hiss(.03,650,{v:.16,at:a,type:'lowpass'}))},
+rustle(){few(4,.08,a=>swell(rn(.08,.16),rn(3800,6500),{type:'bandpass',v:.14,at:a,q:.8}))},
+tape(){motor(.35,175,{v:.03,to:260,cut:3000});hiss(.35,3400,{v:.14,q:1.4,to:4600})},
+slop(){hiss(.3,420,{v:.4,to:190,type:'lowpass'});tone(150,.14,{v:.14,to:85});few(3,.07,a=>tone(rn(240,420),.05,{v:.06,to:180,at:a}))},
+tamp(){tone(125,.12,{v:.32,to:75});hiss(.08,600,{v:.25,type:'lowpass'})},
+float(){swell(.45,1300,{type:'bandpass',v:.16,to:1900,q:.9})},
+// ---- scaffold and steel
+tube(){for(const f of[742,1210,1985])tone(f*rn(.97,1.03),.55,{v:.055})},
+clang(){tone(840,.5,{v:.09});tone(1270,.4,{v:.07});tone(2130,.25,{v:.05})},
+spanner(){few(6,.055,(a,i)=>{hiss(.018,3600,{v:.2,at:i*.055});tone(2100,.02,{v:.05,at:i*.055})})},
+plank(){tone(195,.12,{type:'triangle',v:.28,to:140});hiss(.06,1100,{v:.2})},
+// ---- wood, roof and windows
+saw(){for(const[a,f,g1]of[[0,2100,.13],[.2,1700,.1]])swell(.18,f,{type:'bandpass',v:g1*1.5,to:f*1.35,q:2.2,at:a})},
+hammer(){tone(190,.07,{type:'triangle',v:.4,to:95});tone(1450,.03,{v:.07});hiss(.04,2400,{v:.3})},
+nailgun(){hiss(.03,1700,{v:.5});tone(140,.06,{type:'triangle',v:.3,to:75});hiss(.16,4500,{v:.09,at:.04})},
+tile(){tone(rn(1480,1720),.06,{type:'triangle',v:.12});tone(2700,.04,{v:.04});hiss(.09,2000,{v:.1})},
+slap(){hiss(.06,800,{v:.35,type:'lowpass'});swell(.35,1000,{type:'bandpass',v:.12,at:.05})},
+glass(){tone(1130,.2,{v:.05});tone(1870,.12,{v:.025});hiss(.05,600,{v:.22,type:'lowpass'})},
+gun(){few(4,.1,(a,i)=>hiss(.02,2300,{v:.16,at:i*.1}));swell(.4,900,{type:'bandpass',v:.05,at:.05})},
+// ---- the trades inside
+drill(){motor(.42,180,{v:.09,to:330,cut:2200});hiss(.36,2600,{v:.07,q:3})},
+sds(){motor(.45,95,{v:.1,to:125,cut:1400});few(12,.036,(a,i)=>hiss(.025,1300,{v:.26,at:i*.036}))},
+clips(){few(3,.15,a=>{tone(1750,.03,{type:'triangle',v:.13,at:a});hiss(.02,2800,{v:.14,at:a})})},
+cable(){swell(.4,2400,{type:'bandpass',v:.1,to:3300,q:1.5})},
+pipecut(){few(4,.13,(a,i)=>tone(980,.1,{v:.04,to:1240,at:i*.13,atk:.03}))},
+tink(){tone(1960,.22,{v:.09});tone(3270,.14,{v:.045})},
+torch(){hiss(.06,3000,{v:.25});swell(.75,1500,{type:'bandpass',v:.15,at:.04,q:.6,peak:.2})},
+zip(){motor(.24,390,{v:.06,to:640,cut:2600});few(4,.02,(a,i)=>hiss(.012,2600,{v:.16,at:.24+i*.02}))},
+skim(){swell(.5,3000,{type:'bandpass',v:.1,to:2200,q:1.3});tone(3300,.1,{v:.01,at:.1})},
+roller(){swell(.4,900,{type:'bandpass',v:.18,to:1500,q:.8})},
+brush(){swell(.22,2600,{type:'bandpass',v:.09,to:1900,q:.8});swell(.22,2100,{type:'bandpass',v:.08,to:2700,q:.8,at:.24})},
+mallet(){tone(430,.08,{type:'triangle',v:.27,to:330});hiss(.03,1000,{v:.18})},
+click(){hiss(.012,2600,{v:.35});tone(1500,.02,{type:'triangle',v:.12,at:.08})},
+zap(){few(7,.05,a=>motor(.035,100,{v:.1,cut:5000,type:'square',at:a}));hiss(.3,5000,{v:.13})},
+thud(){tone(95,.18,{v:.45,to:45});hiss(.1,500,{v:.25,type:'lowpass'})},
+// ---- round about
+bird(){const f=2300+Math.random()*1500;for(let i=0;i<2+Math.random()*3;i++)tone(f,.09,{v:.025,to:f*1.25,at:i*.13})},
+owl(){tone(370,.35,{v:.05,to:350,atk:.06});few(4,.14,(a,i)=>tone(365,.12,{v:.04,at:.75+i*.14,atk:.03}));tone(360,.5,{v:.05,to:330,at:1.35,atk:.06})},
+church(){for(const[f,g1]of[[262,.05],[523,.03],[628,.03],[784,.015]])tone(f,2.6,{v:g1})}};
+// Who is making a noise, by the job in hand. Each list runs in order, over and over: [sound, seconds before the next]
+const layer=()=>{const l=LAYERS[S.base];return l?l[Math.min(l.length-1,Math.floor(V.lay+.001))][0]:''};
+const CLEAR={garage:[['sheet',.6],['sledge',.55],['rubble',.6]],patio:[['slab',.5],['slab',.55],['sledge',.5],['rubble',.6]],conservatory:[['shatter',.6],['tube',.45],['shatter',.6],['sheet',.6]],shed:[['crack',.4],['hammer',.3],['crack',.45],['plank',.35]],outhouse:[['sledge',.5],['rubble',.6],['sledge',.5],['slab',.5]]};
+const NOISE={wall:()=>[['scoop',.26],['spread',.34],['brick',.24],['tapbrick',.16],['tapbrick',.3],['spread',.38]],
+lay:()=>({Hardcore:V.lay%1<.5?[['stones',.42]]:[['whacker',.29]],'Damp-proof membrane':[['rustle',.4],['rustle',.45],['tape',.5]],'Insulation boards':[['saw',.45],['plank',.35],['tape',.5]],'Concrete slab':[['slop',.38],['slop',.4],['tamp',.24],['tamp',.3]],'Concrete beams':[['beam',.62],['chain',.8]],'Infill blocks':[['block',.3],['block',.32],['tapbrick',.2]],Screed:[['slop',.4],['float',.42],['float',.45]]})[layer()],
+scaf:()=>[['tube',.34],['spanner',.42],['clang',.4],['plank',.34]],sc:()=>[['tube',.34],['spanner',.42],['plank',.34],['tube',.4]],
+roof:()=>V.roof<.4?[['saw',.42],['hammer',.24],['hammer',.24],['hammer',.32],['nailgun',.34]]:S.roof==='pitched'?[['tile',.22],['tile',.2],['tile',.26],['hammer',.24]]:S.cov==='rubber'?[['slap',.46],['roller',.44]]:[['roller',.42],['brush',.5]],
+glz:()=>[['glass',.5],['drill',.55],['zip',.45],['gun',.55]],knock:()=>[['sledge',.5],['sledge',.5],['rubble',.6]],
+elec:()=>[['sds',.6],['cable',.45],['clips',.52]],plumb:()=>[['pipecut',.6],['tink',.35],['torch',.85],['tink',.35]],
+board:()=>V.board<.5?[['plank',.35],['zip',.4],['zip',.4],['zip',.45]]:[['scoop',.3],['skim',.5],['skim',.5]],
+paintd:()=>[['roller',.42],['roller',.42],['roller',.45],['brush',.55]],floord:()=>[['saw',.45],['plank',.34],['mallet',.22],['mallet',.3]],fit:()=>[['zip',.45],['click',.35],['tink',.4],['hammer',.3],['drill',.5]],
+old:()=>CLEAR[J().old],setup:()=>[['chain',.75],['post',.4],['post',.4],['tube',.4]],depth:()=>[[S.way==='hand'?'spade':'dig',.6]]};
+for(const[n,k]of Object.entries({scoop:3.6,spread:3.6,spanner:3.2,pipecut:3,click:3,clips:3,tapbrick:2.6,stones:2.6,cable:2.3,brush:2.5,spade:2.2,throwsoil:2.4,tile:2.5,glass:2.4,skim:2.3,tip:1.9,tape:2,slap:2.2,saw:2,float:1.6,tink:1.5,roller:1.6,brick:1.8,gun:3.6,keys:2,squeak:1.6,zip:1.4,torch:1.3,doorbell:.5,whacker:.6,hammer:.85})){const f=snd[n];snd[n]=()=>{vol=k;f();vol=1}}
+let actNow='',actN=0,lorryY=0,lorryGo=0,carT=3,oddT=6,squeakT=2,hornT=5;
+const ARRIVE={meet:'doorbell',quote:'paper',plan:'paper',done:'keys'};
 // Card titles double as sound cues; the same card redrawn stays quiet
 let cued='';function cue(t){if(t===cued)return;cued=t;
- if(/accepted/.test(t))snd.cash();else if(/failed|stopped|shut down|badly|run out|cost you/i.test(t))snd.bad();else if(/passed|Watertight|Footings are in|plate on|signed off/i.test(t))snd.pass();else if(/good job|in profit|whole street/i.test(t))snd.fanfare()}
+ if(/accepted/.test(t))snd.cash();else if(/failed|stopped|shut down|badly|run out|cost you/i.test(t))snd.bad();else if(/nspection passed|Footings passed/.test(t)){snd.stamp();setTimeout(snd.pass,260)}else if(/day done/.test(t))snd.tools();else if(/passed|Watertight|Footings are in|plate on|signed off/i.test(t))snd.pass();else if(/good job|in profit|whole street/i.test(t))snd.fanfare()}
 // Speech bubbles get a mumble, pitched to whoever is talking
 function mumble(t){const low=/boss|mate|pipe|roots|sheet|tools|bricks/i.test(t),n=Math.min(11,Math.ceil(t.length/5));for(let i=0;i<n;i++){const f=(low?125:225)*(1+((t.charCodeAt(i*3%t.length)%9)-4)*.045);tone(f,.09,{type:'triangle',v:.13,to:f*(i===n-1&&/\?/.test(t)?1.4:.92),at:i*.1,atk:.02})}}
 const CH=[[262,330,392,523],[196,294,392,494],[220,262,330,440],[175,262,349,440]],MEL=[0,2,1,3,2,1,2,-1,0,1,3,2,1,-1,2,1];
 function soundFrame(dt){if(!live())return;const t=AC.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.12),town=S.stage==='town';
- const moving=V.digger&&S.stage==='dig'&&S.way!=='hand',lorry=V.truck&&S.stage==='pour',busy=V.cyc>=0;
- set(loops.engine.gain,moving?(busy?.11:.05):lorry?(V.pour?.07:.09):0);set(loops.pitch,busy?62:lorry?38:46);
- set(loops.rain.gain,RAIN*.12);set(loops.pour.gain,V.pour?.2:0);
- if(lorry&&V.truck.y>9.4&&!V.pour&&!S.filled&&(beepT-=dt)<0){beepT=.75;snd.beep()}
- const h=HIT[V.act];if(h&&(hitT-=dt)<0){hitT=h[1]*(.7+Math.random()*.6);snd[h[0]]()}
- if((birdT-=dt)<0){birdT=2+Math.random()*5;if(!RAIN&&S.stage!=='inside')snd.bird()}
+ const st=S.stage,inn=st==='inside',site=!town&&st!=='meet'&&st!=='quote'&&st!=='plan'&&st!=='done',night=V.dark>.3,road=town?'main':J().street,moving=V.digger&&st==='dig'&&S.way!=='hand',busy=V.cyc>=0,tk=!town&&V.truck,near=tk?Math.max(0,1-Math.abs(tk.y-9)/30):0;
+ // engines
+ set(loops.engine.gain,moving&&!night?(busy?.11:.045):0);set(loops.pitch,busy?62:46);
+ if(tk){const go=dt?Math.abs(tk.y-lorryY)/dt:0,mv=Math.abs(tk.y-lorryY)>.004;lorryGo=lorryGo*.8+Math.min(30,go)*.2;if(tk.near===undefined)tk.near=0;if(!tk.near&&tk.y>=9&&tk.y<9.35){tk.near=1;snd.brakes();if(tk.kind==='soil'&&st==='dig'&&S.clr===2)setTimeout(()=>V.truck===tk&&snd.load(),700)}
+  // it only bleeps when it's really going backwards, down the side of the house
+  if(mv&&tk.y>9.4&&tk.y<20&&J().access==='wide'&&!side()&&(beepT-=dt)<0){beepT=.6;snd.beep()}lorryY=tk.y;if((hornT-=dt)<0){hornT=4+Math.random()*4;if(V.jam&&road==='main')snd.horn()}}else lorryGo=0;
+ set(loops.lorry.gain,tk?(.04+.1*near)*(V.pour?.75:1):0);set(loops.lp,30+lorryGo*1.1+(V.pour?7:0));set(loops.lp2,45+lorryGo*1.65+(V.pour?10:0));
+ set(loops.mixer.gain,night?0:tk&&!['soil','flat'].includes(tk.kind)?.16*near:V.act==='wall'||V.act==='lay'&&/slab|Screed/.test(layer())?.1:0);
+ // the weather, softer once there's a roof over you
+ set(loops.rain.gain,inn||town?0:RAIN*.11);set(loops.patter.gain,inn?RAIN*.14:0);set(loops.wind.gain,town||inn?0:.012+RAIN*.03+(!town&&S.start!==undefined&&wx(today()).k==='frost'?.05:0));
+ set(loops.pour.gain,V.pour?.12:0);set(loops.spray.gain,V.pipe?.07:0);
+ // the street
+ set(loops.road.gain,(road==='main'?(town?.05:.09):road==='school'||road==='quiet'?.018:.006)*(inn?.35:1)*(night?.5:1));
+ if((carT-=dt)<0){carT={main:rn(3,6),school:rn(8,14),quiet:rn(9,16)}[road]||rn(25,40);if(!inn)snd.car()}
+ if((oddT-=dt)<0){oddT=rn(9,17);if(town)snd.church();else if(night)snd.owl();else if(!inn&&road==='school')snd.kids();else if(!inn&&road==='path')snd.bell()}
+ // whoever is working
+ const N=!night&&NOISE[V.act];if(N){if(actNow!==V.act){actNow=V.act;actN=0;hitT=0}if((hitT-=dt)<0){const l=N();if(l?.length){const h=l[actN++%l.length];hitT=h[1]*rn(.88,1.12);snd[h[0]]()}else hitT=.4}}else actNow='';
+ if(site&&st==='dig'&&S.haul==='barrow'&&busy&&(squeakT-=dt)<0){squeakT=rn(2.2,4);snd.squeak()}
+ if((birdT-=dt)<0){birdT=(town||road==='main'?5:2)+Math.random()*5;if(!RAIN&&!inn&&!night)snd.bird()}
  const b=V.bubble?V.bubble[0]:'';if(b!==said){said=b;if(b)mumble(b)}
- // A quiet tune in town and while you're talking, off once work starts
- if(town||['meet','quote','plan'].includes(S.stage)){if(noteT<t)noteT=t+.05;while(noteT<t+.15){const c0=CH[(step>>3)%4],m=MEL[step%16];if(m>=0)tone(c0[m]*2,.34,{type:'triangle',v:.075,at:noteT-t});if(step%4===0)tone(c0[0]/2,.5,{v:.09,at:noteT-t});step++;noteT+=.25}}}
+ // A quiet tune in town only. On a job you hear the job
+ if(town){if(noteT<t)noteT=t+.05;while(noteT<t+.15){const c0=CH[(step>>3)%4],m=MEL[step%16];if(m>=0)tone(c0[m]*2,.34,{type:'triangle',v:.055,at:noteT-t});if(step%4===0)tone(c0[0]/2,.5,{v:.065,at:noteT-t});step++;noteT+=.25}}}
 $('sound').setAttribute('aria-pressed',soundOn);
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').setAttribute('aria-pressed',soundOn);try{localStorage.setItem('builder-sound',soundOn?'on':'off')}catch{}if(soundOn){startAudio();AC?.resume()}else AC?.suspend()};
 // Browsers only allow sound after a tap or key press
@@ -564,7 +669,7 @@ dig(msg){if(!S.dug&&S.clr<2)return G.clear();if(!S.dug&&tool('laser'))return;V.d
    ['Ask next door and take two panels down, £90','They go back up when the trench is filled',set('down',90,.05)],
    ['Swap to a zero-swing digger, £160','Its back end stays inside its own tracks',set('zero',160)],
    ['Swing it and be careful','Free, if nobody sneezes',set('risk',0)]])}
- if(S.fence==='risk'&&S.dug>=3){S.fence='broken';V.bubble=['Oi! That’s my fence!',-1.6,8.5,2];snd.uhoh();return card('You’ve hit the fence','The back of the digger swung round and took two panels with it.',[['Say sorry and put up new ones, £260','Next door is watching you now',()=>{S.extra+=260;mood(-.2);V.bubble=null;G.dig()}]])}
+ if(S.fence==='risk'&&S.dug>=3){S.fence='broken';V.bubble=['Oi! That’s my fence!',-1.6,8.5,2];snd.crack();setTimeout(snd.plank,220);return card('You’ve hit the fence','The back of the digger swung round and took two panels with it.',[['Say sorry and put up new ones, £260','Next door is watching you now',()=>{S.extra+=260;mood(-.2);V.bubble=null;G.dig()}]])}
 if(S.pwall===2&&S.dug===3&&S.ev<1){V.bubble=['You can’t dig there!',semi()?-2:0,9,2];const ok=()=>{S.pwall=1;V.bubble=null;G.dig()},pw=told1('pw');return card('Next door has stopped the job','Their surveyor says there’s no party wall agreement. Work stops until it’s signed.'+(pw==='yes'?' The customer told you it was all agreed.':S.doc&&!pw?' You never asked about it.':''),pw==='yes'?saidSo('next door had agreed',1200,3,ok):[['Get it agreed, £1,200','Three days lost',()=>{S.extra+=1200;S.delay+=3;mood(-.4);ok()}]])}const id=S.ev===2?S.flood||wx(today()).k==='rain'?'rain':'dry':S.haz[S.ev],my=token;
  if(S.ev<3&&S.dug===STOPS[S.ev]){if(id==='dry'){S.ev++;return G.dig()}
   const h=HZ[id]();snd.uhoh();V.bubble=h.bub;if(h.flag)V[h.flag]=true;if(id==='rain'){to('rain',1,800);to('water',1,2500)}
@@ -589,8 +694,8 @@ pour(){V.digger=false;
   return card('The lorry can’t reach',shut()?'There’s a house in the way, and the driver wants to be gone in 45 minutes.':'The side access is too narrow, and the driver wants to be gone in 45 minutes.',[[`${shut()?'Pump it over the roof':'Bring in a concrete pump'}, ${gbp(c)}`,known('access')?'You measured the access, so it’s already booked':'Short-notice rate',()=>{S.extra+=c;S.access='pump';doPour()}],[shut()?'Barrow it through the house':'Barrow it round by hand','No hire cost, but a day of sore backs and waiting time',()=>{S.delay++;if(shut())mood(-.3);S.access='barrow';mood(-.1);doPour()}]])}
  if(S.filled<1)return doPour();
  if(aftermath('pour',()=>G.pour()))return;
- card('Footings are in','Good pour. Leave it to go off, then the bricklayers can start.',[['Bring in the bricklayers','',()=>go('floor')]])},
-async floor(msg=''){V.digger=false;V.truck=null;V.bubble=null;if(!S.dpc&&tool('mixer'))return;if(!S.dpc&&!S.mats.includes('brick'))return order('brick',()=>G.floor());
+ card('Footings are in','Good pour. Leave it to go off, and get the materials in while you wait.',[['Order the bricks and blocks','They need to be on site before the bricklayers come',()=>go('floor')]])},
+async floor(msg=''){V.digger=false;V.truck=null;V.bubble=null;if(!S.dpc&&tool('mixer'))return;if(!S.dpc&&!S.mats.includes('brick'))return order('brick',()=>G.floor());if(!S.dpc&&!S.brk){if(shut()&&S.way!=='crane'&&trouble('carry'))return;return card('Ready for the bricklayers','The bricks, blocks, sand and cement are all on site. Now there’s something for them to lay.',[['Bring in the bricklayers','',()=>{S.brk=1;G.floor()}]])}
  if(!S.dpc)return card('Walls up to DPC','The damp-proof course stops wet climbing the walls. How far above the ground should it go?',[
   ['150 mm above the ground','Two courses of brick showing',()=>{S.dpc=1;G.floor()}],
   ['Level with the lawn','Saves £200 of bricks. The inspector may have a view.',()=>{S.dpc=2;S.extra-=200;G.floor()}]]);
@@ -734,7 +839,7 @@ const USEDROW=['used','Used vans',0,'Different sizes, ages, mileages and prices.
 /* ---------- planning the build, by the job ---------- */
 const PH=['Site setup','Groundworks','Floor','Walls','Roof','Inside and handover'],CLR={patio:'Lift the old patio',garage:'Take down the old garage',conservatory:'Take down the old conservatory',shed:'Clear out the old shed',outhouse:'Knock down the old outhouse'};
 // Every step of this job, in order: phase, what it is
-const jobTasks=()=>{const j=J(),pit=S.roof==='pitched';return[[0,'Set up the site'],[0,CLR[j.old]],[1,'Set out and mark the lines'],[1,'Dig the footings'],[1,'Footings inspection, then concrete'],[2,'Walls up to DPC'],...(j.tree?[[2,'Floor beams and blocks'],[2,'Floor inspection']]:[[2,'Hardcore, membrane and insulation'],[2,'Floor inspection, then the concrete']]),...(j.two?[[3,'Ground floor walls and joists'],[3,'Joist inspection, then the upstairs walls']]:[[3,'Walls up to plate height']]),[4,pit?'Scaffold and rafters':'Scaffold and roof joists'],[4,pit?'Roof inspection, then tiles':'Roof inspection, then the flat roof'],[4,`${DOORS[S.doors][0]} and windows in`],...(j.knock?[[5,'Knock through and fit the steel'],[5,'Steel inspection, then wires and pipes']]:[[5,'First-fix wires and pipes']]),...(j.tree?[[5,'Membrane, insulation and screed']]:[]),[5,'Plaster, paint and second fix'],[5,'Final inspection and handover']]},planned=()=>S.order.length>=jobTasks().length;
+const jobTasks=()=>{const j=J(),pit=S.roof==='pitched';return[[0,'Set up the site'],[0,CLR[j.old]],[1,'Set out and mark the lines'],[1,'Dig the footings'],[1,'Footings inspection, then concrete'],[2,'Bricks and blocks delivered'],[2,'Walls up to DPC'],...(j.tree?[[2,'Floor beams and blocks'],[2,'Floor inspection']]:[[2,'Hardcore, membrane and insulation'],[2,'Floor inspection, then the concrete']]),...(j.two?[[3,'Ground floor walls and joists'],[3,'Joist inspection, then the upstairs walls']]:[[3,'Walls up to plate height']]),[4,pit?'Scaffold and rafters':'Scaffold and roof joists'],[4,pit?'Roof inspection, then tiles':'Roof inspection, then the flat roof'],[4,`${DOORS[S.doors][0]} and windows in`],...(j.knock?[[5,'Knock through and fit the steel'],[5,'Steel inspection, then wires and pipes']]:[[5,'First-fix wires and pipes']]),...(j.tree?[[5,'Membrane, insulation and screed']]:[]),[5,'Plaster, paint and second fix'],[5,'Final inspection and handover']]},planned=()=>S.order.length>=jobTasks().length;
 // The plan so far, under its phases
 const planList=()=>{let p=-1;return S.order.length?`<div class="steps">${jobTasks().slice(0,S.order.length).map((t,i)=>(t[0]!==p?(p=t[0],`<b>${PH[p]}</b>`):'')+`<span>${i+1}. ${t[1]}</span>`).join('')}</div>`:''};
 const progOf=()=>{const j=J();return[['Set up, clear','dig',0,.04],['Footings','dig',.04,.15],['Concrete','pour',.15,.19],['Floor','floor',.19,.3],[j.two?'Two floors up':'Walls','shell',.3,.46],[S.roof==='pitched'?'Tiled roof':'Flat roof','roof',.46,.65],['Inside','inside',.65,1]]};
@@ -934,19 +1039,19 @@ const MATS={brick:['Order the bricks and blocks','The bricks and blocks'],roof:[
 const crewRow=()=>`<div class="row"><span>Crew mood</span><b>${C.morale.toFixed(1)} out of 5</b></div>`;
 const onSite=id=>V.due!==id&&(S.mats.includes(id)||(id==='brick'?S.dpc>0:S.roofOn>0));
 function order(id,then){const[t,what]=MATS[id],store=shut()?240:140;
- const here=async()=>{S.late='';if(!S.mats.includes(id))S.mats.push(id);V.bubble=null;const my=token;card(`${what} are here`.replace('plasterboard are','plasterboard is'),'Checked off, signed for and stacked where you need them.');V.due=id;V.truck={y:34,kind:'flat'};await tween(1700,k=>V.truck.y=34-25*(1-(1-k)*(1-k)));snd.thud?.();await wait(500);V.due='';const tr=V.truck;await tween(1200,k=>tr.y=9-34*k*k);if(my!==token)return;V.truck=null;then()};
+ const here=async()=>{S.late='';if(!S.mats.includes(id))S.mats.push(id);V.bubble=null;const my=token;card(`${what} are here`.replace('plasterboard are','plasterboard is'),'Checked off, signed for and stacked where you need them.');V.due=id;V.truck={y:34,kind:'flat'};await tween(1700,k=>V.truck.y=34-25*(1-(1-k)*(1-k)));await wait(350);V.due='';snd.pallet();setTimeout(snd.pallet,420);await wait(450);const tr=V.truck;await tween(1200,k=>tr.y=9-34*k*k);if(my!==token)return;V.truck=null;then()};
  if(S.late===id)return late(id,here);
  const risk=st('off')?.15:.5;
- card(t,`You can’t ${id==='brick'?'build a wall':id==='roof'?'put a roof on':'board a room'} without them. The merchant says three days, but it’s often a week.`.replace(id==='board'?'without them':'\0','without it'),[
+ card(t,id==='brick'?'These need to be on site before the bricklayers arrive. The merchant says three days, but it’s often a week.':`You can’t ${id==='brick'?'build a wall':id==='roof'?'put a roof on':'board a room'} without them. The merchant says three days, but it’s often a week.`.replace(id==='board'?'without them':'\0','without it'),[
   [`Order early and store it, ${gbp(store)}`,shut()?'It’s here when you need it. You’ll need a permit to keep it out the front.':'It’s here when you need it, covered up and locked away',()=>{S.extra+=store;here()}],
   ['Order it for the day you need it',st('off')?'Free. Your office manager will chase the merchant.':'Free, if it turns up',()=>{if(Math.random()<risk){S.late=id;order(id,then)}else here()}],
   ['Fetch it yourself in the van','Free and certain, but it takes you a day',()=>{S.delay++;here()}]],crewRow())}
-function late(id,here){const n=subs(S.crew),rate=dayrate(),unpaid=2*n*HAND,own1=mine(S.crew);snd.uhoh();V.bubble=['What do we do now, boss?',8,11,2];
- const m=d=>C.morale=Math.max(1,Math.min(5,C.morale+d)),o=[rate?[`Pay them to wait, ${gbp(2*rate)}`,'Two days lost. They’ll remember you were fair.',()=>{S.delay+=2;m(.3);here()}]:['Wait for it','Two days lost',()=>{S.delay+=2;here()}]];
- if(n){o.push([`Pay them half, ${gbp(2*rate-unpaid/2)}`,'Two days lost, and some grumbling',()=>{S.delay+=2;S.extra-=unpaid/2;m(-.6);here()}],['Send the agency labourers home with no pay',own1?`Two days lost. Your own staff still get their wages, ${gbp(2*rate-unpaid)}.`:'Two days lost, and it costs you nothing today. They won’t forget it.',()=>{S.delay+=2;S.extra-=unpaid;m(-1.5);here()}])}
+function late(id,here){const n=subs(S.crew),rate=dayrate(),unpaid=2*n*HAND,own1=mine(S.crew);snd.uhoh();const off=id==='brick';if(!off)V.bubble=['What do we do now, boss?',8,11,2];
+ const m=d=>C.morale=Math.max(1,Math.min(5,C.morale+d)),o=[rate?[`Pay them to wait, ${gbp(2*rate)}`,off?'They’ll keep the days free for you. Two days lost, but they’ll remember you were fair.':'Two days lost. They’ll remember you were fair.',()=>{S.delay+=2;m(.3);here()}]:['Wait for it','Two days lost',()=>{S.delay+=2;here()}]];
+ if(n){o.push([`Pay them half, ${gbp(2*rate-unpaid/2)}`,'Two days lost, and some grumbling',()=>{S.delay+=2;S.extra-=unpaid/2;m(-.6);here()}],[off?'Cancel the agency labourers with no pay':'Send the agency labourers home with no pay',own1?`Two days lost. Your own staff still get their wages, ${gbp(2*rate-unpaid)}.`:'Two days lost, and it costs you nothing today. They won’t forget it.',()=>{S.delay+=2;S.extra-=unpaid;m(-1.5);here()}])}
  const x=id==='roof'?420:id==='brick'?360:260;o.push([`Buy from another merchant today, ${gbp(x)} more`,'Dearer, but nobody stops work',()=>{S.extra+=x;here()}]);
- card(`${MATS[id][1]} ${id==='board'?'hasn’t':'haven’t'} come`,`${S.crew===1?'You’re':['','','Two people are','Three people are','Four people are'][S.crew]} on site with nothing to do. The merchant says two more days.`,o,crewRow())}
-function trouble(id){if(S.seen.includes(id))return false;snd.uhoh();const h=TR[id.split(':')[0]](id.split(':')[1]);V.bubble=h.bub;if(h.flag)to('rain',1,800);
+ card(`${MATS[id][1]} ${id==='board'?'hasn’t':'haven’t'} come`,off?'You can’t bring the bricklayers in with nothing to lay, so the crew are booked with nothing to do. The merchant says two more days.':`${S.crew===1?'You’re':['','','Two people are','Three people are','Four people are'][S.crew]} on site with nothing to do. The merchant says two more days.`,o,crewRow())}
+function trouble(id){if(S.seen.includes(id))return false;(snd[{van:'starter',nail:'zip',sparky:'zap',theft:'tools',steel:'clang'}[id.split(':')[0]]]||snd.uhoh)();const h=TR[id.split(':')[0]](id.split(':')[1]);V.bubble=h.bub;if(h.flag)to('rain',1,800);
  card(h.t,h.d,h.o.map(o=>[o[0],o[1],()=>{const m=o[2]();if(m===false)return;S.seen.push(id);V.bubble=null;if(h.flag)to('rain',0,600);
   const on=()=>id==='steel'?work('knock'):G[S.stage]();if(m)card('That went badly',m,[['Carry on','',on]]);else on()}]));return true}
 // The soil lorry comes when the trench is finished. Badly planned roads jam up for it, and again for the concrete.
@@ -954,7 +1059,7 @@ async function muckaway(){const my=token;V.digger=false;card('Taking the soil aw
  const off=async()=>{V.jam=false;V.bubble=null;S.muck=1;const tr=V.truck;if(tr){card('Taking the soil away','Loaded and off to the tip.');await wait(500);await tween(1500,t=>tr.y=9-34*t*t)}V.truck=null;if(my===token)G.dig()};
  const n=JAMS(0);n?jam(n,off):off()}
 const JAMS=pour=>S.traf===0||S.traf===1&&pour?J().street+(pour?1:0):'';
-function jam(id,done){V.jam=true;V.bubble=[{main:'BEEEEP! Move it!',school:'Mind the children!',path:'Excuse me, can I get past?',cul:'I can’t turn round, mate!'}[id.slice(0,-1)],...TX(9).slice(0,2),4];snd.horn();
+function jam(id,done){V.jam=true;V.bubble=[{main:'BEEEEP! Move it!',school:'Mind the children!',path:'Excuse me, can I get past?',cul:'I can’t turn round, mate!'}[id.slice(0,-1)],...TX(9).slice(0,2),4];snd[{main:'horn',school:'kids',path:'bell',cul:'turning'}[id.slice(0,-1)]||'horn']();
  const pay=(x,d=0,m=0)=>()=>{S.extra+=x;S.delay+=d;mood(m);done()};
  const c={main0:['You’ve stopped the traffic','The soil lorry is blocking a lane and there’s a queue back to the lights. A bus driver is shouting.',[['Send it away and come back at 10, £160','Second trip charge, road clear',pay(160)],['Carry on loading','A warden is walking over. £280 fine, and the customer sees it all.',pay(280,0,-.2)]]],
   main1:['Gridlock','The concrete lorry has to stand there for the whole pour. Nothing is moving in either direction.',[['Get emergency traffic lights out, £480','An hour’s wait, then it all flows',pay(480)],['Stop, and pour on Sunday morning, £220','Two days lost, but the road is empty',pay(220,2)],['Pour anyway','The council fines you £700, and it’s on the local news',pay(700,0,-.5)]]],
@@ -992,11 +1097,11 @@ function spot(i){const[x,y]=CELLS[i],off=mini()?1.8:2.75,t=tight(),heap=i<4?(t?[
 async function scoop(){const[x,y,a,hx,hy]=spot(S.dug),x0=V.dx,y0=V.dy,a0=V.da;const far=Math.hypot(x-x0,y-y0);
  let da=a-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
  const sl=on3()?1.9:1;await tween((250+far*180)*(on3()?1.3:1),t=>{t=ease(t);V.dx=x0+(x-x0)*t;V.dy=y0+(y-y0)*t;V.da=a0+da*t});
- snd.dig();await tween(650*sl,t=>{V.cyc=t;V.cut=t});
+ (S.way==='hand'?snd.spade:snd.dig)();await tween(650*sl,t=>{V.cyc=t;V.cut=t});
  let sw=Math.atan2(hy-y,hx-x)-a;sw=Math.atan2(Math.sin(sw),Math.cos(sw));
- await tween(420*sl,t=>{V.cyc=1+t;V.da=a+sw*ease(t)});snd.tip();await tween(200*sl,t=>V.cyc=2+t);
+ await tween(420*sl,t=>{V.cyc=1+t;V.da=a+sw*ease(t)});(S.way==='hand'?snd.throwsoil:snd.tip)();await tween(200*sl,t=>V.cyc=2+t);
  await tween(320*sl,t=>{V.cyc=-1;V.da=a+sw*(1-ease(t))})}
-function go(s){token++;if(s==='town'||S.stage==='town'){cam.c=0;Z.k=1;Z.x=Z.y=0}else if(s!==S.stage)Z.back=true;S.stage=s;V=view();settle();enter()}
+function go(s){token++;if(s==='town'||S.stage==='town'){cam.c=0;Z.k=1;Z.x=Z.y=0}else if(s!==S.stage)Z.back=true;S.stage=s;V=view();settle();if(ARRIVE[s])snd[ARRIVE[s]]();enter()}
 $('speed').onclick=e=>{fast=!fast;e.currentTarget.setAttribute('aria-pressed',fast)};
 cv.onclick=e=>{if(S.stage!=='town'||moved)return;for(const i of pins){const q=PINS[i];if(q&&Math.hypot(q[0]-e.clientX,q[1]-e.clientY)<48)return take(i)}};
 const PINS={};
@@ -1406,7 +1511,7 @@ const more=(q,x)=>{const{g,v,dt,cl,ro,home,fin,st}=x,dn=st==='done',ins=x.ins||d
  if(ro){const down=g.roofOn>=1,first=!down&&g.scaf!==2;roofScaf(q,g.scaf||first?v.scaf:0,first);const have=first||v.scaf>.9,P=lvl[q.two?3:1],w=['roof','glz','scaf'].includes(act),t=now*(w?7:1.2),a=Math.sin(t)*(w?1:.1);lead.g.visible=!home;two.g.visible=!home&&g.crew>2;lab.g.visible=!home&&g.crew>1;
   const E=eave(q.two),y=have?P:0,rch=have?E-P+.12:1.2,px=down?.6:mix(-1.9,1.9,clamp(v.roof<.4?v.roof*2.5:(v.roof-.4)/.6,0,1));lead.at(px,y,down?4.35:4.22,0);lead.pose({hip:.93,lean:.08,l:[-.2,rch,-.42],r:[.16,rch+.16+a*.12,-.4],nod:.15,fl:[-.15,.06,0],fr:[.15,.06,.08]});if(w&&!down){hammer.visible=true;hammer.position.copy(lead.hand('r')).add(V(0,.05,-.04));hammer.rotation.x=-.5-a*.6}
   if(have&&!down){two.at(3.15,y,mix(3,1,(Math.sin(now*.25)+1)/2),PI/2);two.pose({hip:.93,lean:.1,l:[-.2,rch,-.4],r:[.18,rch+.1-a*.1,-.42],nod:.1})}else{two.at(-1.6,0,5.4,.1);two.pose({l:[-.2,1.1,-.3],r:[.2,1.15,-.3],nod:.2})}
-  const u=(now/8)%1,go=u<.5?u*2:2-u*2;lab.at(mix(4.6,1.6,go),0,mix(7.4,5.6,go),u<.5?1.05:1.05+PI);w&&!down?lab.walk(now*6,{l:[-.16,1.25,-.32],r:[.16,1.25,-.32]}):(lab.at(4,0,6.4,.6),lab.pose());tiles.visible=!down&&q.timber;tiles.children.forEach((o,i)=>o.visible=v.roof>=.4&&v.roof<.95||i<1)}else tiles.visible=false;
+  const u=(now/8)%1,go=u<.5?u*2:2-u*2;lab.at(mix(4.6,1.6,go),0,mix(7.4,5.6,go),u<.5?1.05:1.05+PI);w&&!down?lab.walk(now*6,{l:[-.16,1.25,-.32],r:[.16,1.25,-.32]}):(lab.at(4,0,6.4,.6),lab.pose());tiles.visible=!down&&q.timber;if(!q.timber)lead.g.visible=two.g.visible=lab.g.visible=false;tiles.children.forEach((o,i)=>o.visible=v.roof>=.4&&v.roof<.95||i<1)}else tiles.visible=false;
  // inside
  if(x.ins&&eye)rainM.visible=false;
  if(ins){const ik=[q.j,q.room,q.knock,q.paint,q.doors].join();if(ik!==inK){inK=ik;roomKit(q)}voidKit();IN.visible=true;const W=W3,has=n=>v[n]||0,kn=q.knock&&midW;lead.g.visible=lab.g.visible=two.g.visible=false;
@@ -1455,7 +1560,7 @@ function draw(q){acc+=q.dt;if(q.t-air<30&&!snap)return;const raw=q.t-air,dt=Math
  puffs.forEach((p,n)=>{p.visible=m2&&!!v.smoke;const t=(now*.5+n/5)%1;p.position.set(Math.sin(n*5)*.2,1.2+t*2.4,.3);p.scale.setScalar(.1+t*.4);p.material.opacity=(1-t)*.55});
  for(const n in find){const o=find[n];o.visible=di&&!!v[n];if(o.visible){o.position.set(sx,.02,sz);o.rotation.y=front?PI/2:0}}
  // walls and floor
- dpc.visible=wl&&wk>=-.05;slab.visible=false;kit.visible=lay&&!v.up&&q.brick;mixr.visible=lay;pallets.visible=lay&&q.brick;barrow.visible=lay||po&&!!v.barrow;if(up){const a=clamp(Math.floor(wk),-10,99),n0=upto(BR,a),n1=upto(BR,a+1);setBricks(Math.round(mix(n0,n1,wk-a)))}else setBricks(0);lintel.visible=up&&cTop(wk)>2.24;lint2.visible=up&&q.two&&cTop(wk)>4.48;
+ dpc.visible=wl&&wk>=-.05;slab.visible=false;kit.visible=lay&&!v.up&&q.gang;mixr.visible=lay&&q.gang;pallets.visible=lay&&q.brick;barrow.visible=lay&&q.gang||po&&!!v.barrow;if(up){const a=clamp(Math.floor(wk),-10,99),n0=upto(BR,a),n1=upto(BR,a+1);setBricks(Math.round(mix(n0,n1,wk-a)))}else setBricks(0);lintel.visible=up&&cTop(wk)>2.24;lint2.visible=up&&q.two&&cTop(wk)>4.48;
  if(wl){const fk=q.base;if(fk&&fk!==flK){flK=fk;floorKit(fk,q.layers)}if(FL){FL.visible=!!fk;FL.children.forEach((o,n)=>{const a=clamp(v.lay-n,0,1);o.visible=a>.01;o.scale.z=Math.max(.01,a)})}}else if(FL)FL.visible=false;
  const jo=q.two&&(sh&&v.wall>dp+(1-dp)/2-.02&&v.sc>1||ro);joists.visible=jo;deck.visible=jo&&v.sc>=2;if(ro&&q.two)deck.visible=true;if(jo){const a=ro?1:clamp((v.sc-1)*2,0,1);joists.children.forEach((o,n)=>o.visible=n<a*13.1)}plate.visible=(sh||ro)&&v.wall>=.999;setPlate(cTop(q.two?64:32));
  const lifts=sh?Math.ceil(v.sc-.001):0;if(lifts!==scN&&!ro){scN=lifts;if(lifts)buildScaf(lvl.slice(1,lifts+1));else{scene.remove(scaf);scaf=new T.Group();scene.add(scaf)}}if(lifts){const n=scaf.userData.parts.length,part=v.sc-(lifts-1);showScaf(part>=.999?n:Math.max(lifts>1?n*(lifts-1)/lifts*.8:0,n*((lifts-1+part)/lifts)))}
@@ -1470,7 +1575,7 @@ function draw(q){acc+=q.dt;if(q.t-air<30&&!snap)return;const raw=q.t-air,dt=Math
    const c=Math.floor(now/2.2),u=(now/2.2)%1,tz=2.6-((c*.23)%1.8);two.at(3.07,floor,tz,PI/2);const top=b.y-.03-floor,lo=clamp((1-top)/1,0,1);two.pose({hip:mix(.93,.64,lo),back:lo*.14,lean:mix(.12,.7,lo),l:act?[-.12,top+.13,mix(-.2,-.5,ease(u))]:[-.2,top+.2,-.35],r:act?[.14,top+.16+Math.abs(Math.sin(u*9))*.06,-.48]:[.2,top+.25,-.3],nod:-.3,fl:[-.17,.06,-.08],fr:[.17,.06,.14]})}
   else{lead.at(-1.6,0,4.3,-.2);lead.pose({hip:.85,lean:.4,l:[-.1,.95,-.42+Math.sin(now*3)*.06],r:[.12,.75,-.4+Math.sin(now*3)*.06],nod:-.4});two.at(1.4,0,4.3,.2);two.pose({hip:.92,lean:.1,l:[-.2,1.05,-.25],r:[.2,1,-.25],nod:-.3})}}
  else if(lay&&!home){two.g.visible=crew>1;two.at(-4.55,0,5.35,-.5);const k3=Math.sin(now*2)*.06;two.pose({hip:.93,lean:-.05,l:[-.16,1.5+k3,-.3],r:[.14,1.2+k3,-.34],nod:.35})}
- if(lay&&!home&&!q.brick){lead.at(-1.2,0,5.1,-2.2);lead.pose({nod:-.1});two.at(-.2,0,5.7,-.9+Math.sin(now*.6)*.15);two.pose();lab.at(.9,0,5.2,1.2);lab.pose()}else if(lay&&!home){ds.rotation.y=now*2.4;lab.at(2.95,0,5.35,-PI/2-.3);lab.pose({hip:.9,lean:.25,l:[-.05,1,-.45+Math.sin(now*2)*.08],r:[.2,.85,-.3+Math.sin(now*2)*.08],nod:-.2})}
+ if(lay&&!q.gang)lead.g.visible=two.g.visible=lab.g.visible=false;else if(lay&&!home){ds.rotation.y=now*2.4;lab.at(2.95,0,5.35,-PI/2-.3);lab.pose({hip:.9,lean:.25,l:[-.05,1,-.45+Math.sin(now*2)*.08],r:[.2,.85,-.3+Math.sin(now*2)*.08],nod:-.2})}
  for(let n=0;n<70;n++){const c=cp[n];if(c.l>0){c.l-=dt;c.v.y-=9.8*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.015&&c.v.y<0&&!(Math.abs(c.p.x)<2.7&&c.p.z<3.7)){c.p.y=.015;c.v.set(0,0,0)}}O.position.copy(c.p);O.rotation.set(n,n*2+c.l*4,0);O.scale.setScalar(c.l>0?c.r:.0001);O.updateMatrix();clods.setMatrixAt(n,O.matrix)}clods.instanceMatrix.needsUpdate=true;
  more(q,{g,v,dt,cl,ro,ins,home,fin,st});lorry(q,v,dt);
  // camera
@@ -1500,7 +1605,7 @@ const on3=()=>!!D3&&!slow3&&gfx!=='simple'&&S.stage!=='town';
 $('eye').onclick=()=>{eye=!eye;Z.k=1;Z.x=Z.y=0;Z.back=false;D3?.snap()};$('sky').onclick=()=>$('diary').click();
 function sideBar(st){const t=st>=3&&st<9?wx(today()):null,s=t?t.k+t.t:'';if(s!==skyT){skyT=s;$('sky').hidden=!t;if(t)$('sky').innerHTML=`<b>${t.n}, ${t.t}°C</b>Week ahead`}
  const e=$('eye'),q=on3()?eye?'Back to the whole site':S.stage==='dig'&&S.clr===2&&S.way!=='hand'?'Sit in the digger':S.stage==='roof'?'Up on the scaffold':S.stage==='inside'?'Stand in the room':['meet','quote','plan','done'].includes(S.stage)?'Stand in the garden':'Stand on site':'';if(!q)eye=false;if(e.textContent!==q){e.textContent=q;e.hidden=!q}return t}
-function site3(now,dt,t){const s=S.stage;try{if(D3.draw({t:now,dt:still?0:dt,S,V,stage:s,j:S.j,house:J().house,side:side(),wall:J().wall,rf:J().rf,street:J().street,access:J().access,narrow:shut(),two:!!J().two,doors:S.doors,roof:S.roof,cov:S.cov,frame:S.frame,paint:S.paint,room:J().room,knock:!!J().knock,old:J().old,brick:onSite('brick'),timber:onSite('roof'),hand:S.way==='hand',crew:S.crew,rain:RAIN,frost:t?.k==='frost',hot:t?.k==='hot',dpc:DPC(),base:S.base||(['quote','done'].includes(s)?'slab':''),layers:LAYERS[S.base||'slab'],pump:V.pour>0&&!V.barrow,W,H,top:top3,c,ox,oy,eye,zx:Z.x,zy:Z.y,k:Z.k,cx:Z.cx,cy:Z.cy,fw:Z.fw,fh:Z.fh})==='slow')slow3=true}catch(e){console.error(e);D3=null;why3='gl'}}
+function site3(now,dt,t){const s=S.stage;try{if(D3.draw({t:now,dt:still?0:dt,S,V,stage:s,j:S.j,house:J().house,side:side(),wall:J().wall,rf:J().rf,street:J().street,access:J().access,narrow:shut(),two:!!J().two,doors:S.doors,roof:S.roof,cov:S.cov,frame:S.frame,paint:S.paint,room:J().room,knock:!!J().knock,old:J().old,brick:onSite('brick'),gang:s!=='floor'||S.dpc>0||!!S.brk&&onSite('brick'),timber:onSite('roof'),hand:S.way==='hand',crew:S.crew,rain:RAIN,frost:t?.k==='frost',hot:t?.k==='hot',dpc:DPC(),base:S.base||(['quote','done'].includes(s)?'slab':''),layers:LAYERS[S.base||'slab'],pump:V.pour>0&&!V.barrow,W,H,top:top3,c,ox,oy,eye,zx:Z.x,zy:Z.y,k:Z.k,cx:Z.cx,cy:Z.cy,fw:Z.fw,fh:Z.fh})==='slow')slow3=true}catch(e){console.error(e);D3=null;why3='gl'}}
 function moveCrew(dt){crew.forEach((p,i)=>{p.barrow=V.barrow;const d=Math.hypot(p.tx-p.x,p.ty-p.y);if(d>.1){p.go=true;const s=Math.min(d,dt*1.6);p.x+=(p.tx-p.x)/d*s;p.y+=(p.ty-p.y)/d*s}else{p.go=false;p.w-=dt;if(p.w<0){p.w=V.barrow?.3:1+Math.random()*3;if(V.barrow){p.b=!p.b;p.tx=p.b?(shut()?9:11.3):4+i*1.2;p.ty=p.b?(shut()?5.7+i*.5:5+i*.7):9.8+i*.25}else{p.tx=1.4+Math.random()*7.6;p.ty=S.stage==='dig'?13+Math.random()*2.5:10+Math.random()*3}}}})}
 function digger(){if(S.stage!=='dig'||!mini())return bigDigger();
  if(S.way==='hand'){const k=V.cyc,u=[Math.cos(V.da),Math.sin(V.da)],x=V.dx+u[0]*.7,y=V.dy+u[1]*.7,d=k>=0&&k<1?Math.sin(k*3.1)*.6:-.4;person({x,y,ph:1,go:k>=0&&!still,top:'#f08a24',skin:SKIN[1],hat:'#ffffff'});line([[x+u[0]*.2,y+u[1]*.2,1.2],[x+u[0]*.9,y+u[1]*.9,.3-d]],'#8a5a34',.08);line([[x+u[0]*.9,y+u[1]*.9,.3-d],[x+u[0]*1.15,y+u[1]*1.15,.1-d]],'#6d757a',.24);return}
