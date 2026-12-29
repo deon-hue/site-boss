@@ -18,3 +18,4 @@ Changes go in the private preview first. They go live only when the owner says s
 ## Every customer has their own house
 - A new job needs its own entry in `HOMES`, in the same order as `JOBS`, and it must not look like any other. The same house shows at the front, in the back garden, when the lorry is outside, and in the wall and roof colours on the town map.
 - The words describing the house (`kd`) must match what is drawn, and materials delivered must match its walls.
+- After a quote is sent, every job goes: a wait, the phone ringing, then the customer talking on the phone (`onPhone`) with their own head from `LOOKS`. If they say no, the player re-prices, sends it again and gets another call. A new job gets this by itself once it has its `LOOKS` person; check its face and that a new firm can still win it at a small profit.
