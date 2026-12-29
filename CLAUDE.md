@@ -10,3 +10,7 @@ Every job must look and work the same. When a new job is added:
 6. Before it goes live, visit every job (old and new) at every stage, sideways and upright, and check the detailed pictures are showing. Then play each job to the end and check the money adds up.
 
 Changes go in the private preview first. They go live only when the owner says so. No adverts, links or company names in the game until asked.
+
+## The customer explains the job, on every job
+- Once they have taken you to the job, the customer faces the player with the job behind them and explains what they want in speech bubbles. Only then does the player measure up, look at any plans and ask questions.
+- A new job needs its own lines in `TELL` and its own person in `LOOKS`, both in the same order as `JOBS`. Check that the job can be seen behind them, and that the bubble does not cover their face with the screen upright or sideways.
