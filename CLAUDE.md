@@ -14,3 +14,7 @@ Changes go in the private preview first. They go live only when the owner says s
 ## The customer explains the job, on every job
 - Once they have taken you to the job, the customer faces the player with the job behind them and explains what they want in speech bubbles. Only then does the player measure up, look at any plans and ask questions.
 - A new job needs its own lines in `TELL` and its own person in `LOOKS`, both in the same order as `JOBS`. Check that the job can be seen behind them, and that the bubble does not cover their face with the screen upright or sideways.
+
+## Every customer has their own house
+- A new job needs its own entry in `HOMES`, in the same order as `JOBS`, and it must not look like any other. The same house shows at the front, in the back garden, when the lorry is outside, and in the wall and roof colours on the town map.
+- The words describing the house (`kd`) must match what is drawn, and materials delivered must match its walls.
