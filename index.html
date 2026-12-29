@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Site Boss</title>
+<meta name="description" content="The builder’s game. Win the work, price it right and build it properly. Free to play, no sign-in."><meta property="og:type" content="website"><meta property="og:site_name" content="Site Boss"><meta property="og:title" content="Site Boss: run your own building firm"><meta property="og:description" content="The builder’s game. Win the work, price it right and build it properly. Free to play, no sign-in."><meta property="og:url" content="https://deon-hue.github.io/site-boss/"><meta property="og:image" content="https://deon-hue.github.io/site-boss/share.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A tough builder with his arms folded, next to the words Site Boss, the builder’s game"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://deon-hue.github.io/site-boss/share.jpg"><link rel="icon" type="image/png" href="https://deon-hue.github.io/site-boss/icon.png"><link rel="apple-touch-icon" href="https://deon-hue.github.io/site-boss/icon.png"><meta name="apple-mobile-web-app-title" content="Site Boss"><meta name="theme-color" content="#22261c">
 <meta name="claude:search" content="Site Boss is a playable builder tycoon game in the style of SimCity. The player starts as a one-man band, buys or borrows for a van and tools, quotes against rival builders, plans lorry deliveries around busy roads, schools and footpaths, manages cash flow with deposits and stage payments, builds house extensions step by step from footings to handover, then buys plant and hires staff to grow into a building company. Isometric illustrated town with a lime and charcoal control panel.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -641,7 +642,7 @@ function tween(ms,fn){const my=token;ms=still?1:fast?ms/2:ms;return new Promise(
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=41;
+const BUILD=42;
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
