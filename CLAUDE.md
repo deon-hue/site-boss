@@ -54,3 +54,4 @@ Changes go in the private preview first. They go live only when the owner says s
 - The boss is only on the screen while he's talking. The player asks for his advice from the diary ("Ask the Site Boss for advice"), so never tell them to tap his face.
 - He says how long each job takes, which day it starts and finishes, and when a weekend falls in the middle (`dayNews`, recordings in `voice/pda.mp3`). Every length, weekday and weekend combination needs a recording.
 - The calendar counts working days. A job's last day is `lastDay()` (start + days + delay - 1). Small jobs can start on any weekday (`soon`), extensions start on a Monday. Show the weekday with any date that matters (`dw`).
+- The work chart (`programme`) never runs past the job's last day. The boss waits for the player's first touch before he pops up, because browsers block sound until then.
