@@ -40,3 +40,6 @@ Changes go in the private preview first. They go live only when the owner says s
 - Tax goes into the savings account. Tapping the cash at the top opens it.
 - A week for another builder (`subWeek`) is played, and that builder pays you on the Friday. Show every deduction, so the bank never seems to drop for no reason.
 - No speed button. The game always runs at normal speed (the owner had 2× taken out).
+- Tools by background: apprentice has hand tools plus Dad's old drill and driver and Uncle's old saw (`C.old`), five-year builder a good range, ten-year builder everything, office worker none but money to buy.
+- A missing tool can be bought, hired, borrowed (`noLend`, `lendIt`, `lent`) or done without, at loading and on the job. Borrowing is free but limited: three a job, the same tool three times, not for extensions, and what you break you put right.
+- The picture must match the button: the laptop is shut (`V.shut`) until "Open the laptop" is pressed.
