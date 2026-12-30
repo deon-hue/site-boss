@@ -39,3 +39,4 @@ Changes go in the private preview first. They go live only when the owner says s
 - Your own pay is never taken automatically with a job's costs. It builds up in `C.wg` (`wage()`), stays in the bank, and the player takes it on a Friday (`friday()`), depending on what's in the bank. Anything new that uses up the player's time adds to it with `wage()`.
 - Tax goes into the savings account. Tapping the cash at the top opens it.
 - A week for another builder (`subWeek`) is played, and that builder pays you on the Friday. Show every deduction, so the bank never seems to drop for no reason.
+- No speed button. The game always runs at normal speed (the owner had 2× taken out).
