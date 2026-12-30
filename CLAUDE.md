@@ -43,3 +43,4 @@ Changes go in the private preview first. They go live only when the owner says s
 - Tools by background: apprentice has hand tools plus Dad's old drill and driver and Uncle's old saw (`C.old`), five-year builder a good range, ten-year builder everything, office worker none but money to buy.
 - A missing tool can be bought, hired, borrowed (`noLend`, `lendIt`, `lent`) or done without, at loading and on the job. Borrowing is free but limited: three a job, the same tool three times, not for extensions, and what you break you put right.
 - The picture must match the button: the laptop is shut (`V.shut`) until "Open the laptop" is pressed.
+- The top bar says "Bank", not "Cash". Tapping it opens `savPop()`: current account (`C.cash`) and savings (`C.sav`), with any amount moved either way.
