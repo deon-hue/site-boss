@@ -841,7 +841,7 @@ function tween(ms,fn){const my=token;ms=still?1:ms;return new Promise(r=>{const 
 const to=(k,v,ms)=>{const a=V[k],W=V;W.act=k;return tween(ms,t=>W[k]=a+(v-a)*ease(t)).then(()=>{if(W.act===k)W.act=''})};
 const wait=ms=>tween(ms,()=>{});
 // Phones keep old copies of the page: look for a newer one on opening and on coming back
-const BUILD=75;let SAT='';
+const BUILD=76;let SAT='';
 async function newBuild(){if(location.hostname!=='deon-hue.github.io')return;try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(n>BUILD&&sessionStorage.getItem('sb-new')!=n){sessionStorage.setItem('sb-new',n);location.replace(location.pathname+'?v='+n)}}catch{}}
 newBuild();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newBuild()});
 const dock=$('dock'),dockR=()=>dock.classList.contains('shut')?0:dock.offsetLeft+dock.offsetWidth;
@@ -2290,7 +2290,7 @@ const sideCam9=()=>{V.sd9=1;V.mini={k:'sd9',cam:t=>t?[[6.3,3.6,6.2],[6,.6,-3],62
  nextDoor9=(cost,then)=>{S.fa=1;const yes=Math.random()<.55;if(yes){S.fd=1;S.fence='down';S.extra+=cost;mood(.05)}save();sideCam9();
   card(yes?'Next door said yes':'Next door said no',yes?`“Go on then, as long as it goes back up after.” The panels come out, and boards go down on their grass. ${gbp(cost)}.`:'“Sorry, no. I don’t want machines on my lawn.” It’s their land, so the fence stays, and you keep to the path.',[]);yes?snd.good():snd.uhoh?.();next('Carry on',()=>{sideOff9();then()})},
  fence9=then=>{sideCam9();card('Down the side of the house','This is the only way out for the soil, with the house on one side and next door’s fence on the other.',[['Keep to the path','Free. A dumper fits, but mind the house and the fence.',()=>{S.fa=2;sideOff9();then()}],['Ask next door to let the fence come out, £90','More room to drive, if they say yes',()=>nextDoor9(90,then)]],innerHeight>560?fRow('Width down the side',wide9())+fRow('Width of a dumper','1.3 m'):'')};
-const brd9=()=>innerHeight>560?' If you use a machine, boards go down first to save their paving and grass.':'';
+const brd9=()=>innerHeight>560?' If you use a machine, boards go down first to save their paving and grass, and stay down till the end.':'';
 function out9(then,plan){const a=J().access,big=a==='wide'||S.fd;if(plan&&a==='wide'&&!side()&&!S.fa)return fence9(()=>out9(then,plan));if(S.sk==null)S.sk=nr9()?1:0;
  const set=(h,x,d=0,m=0,n=0)=>()=>{S.haul=h;S.men=n;S.extra+=x;S.delay+=d;mood(m);sideOff9();then()},two=2*SUB*1.25;
  if(plan&&S.way==='hand')return set('barrow',0)();
@@ -2333,7 +2333,7 @@ async function skip9(){const my=token,three=on3();eye=false;V.digger=false;
 const hasDmp=()=>['dumper','power'].includes(S.haul),inDmp=()=>S.dug-(S.hp||0)-(S.aw||0),full9=()=>hasDmp()&&inDmp()>=(S.ov?4:3),brk9=()=>full9()||!hasDmp()&&!S.lw&&S.dug<12&&S.dug-(S.aw||0)>=6||skp()&&!hasDmp()&&S.dug<12&&S.dug-(S.aw||0)>=9,
  HP9=()=>skp()?SKP[S.j]:side()?[8.2,11.2]:shut()?[3,-11.5]:[6.7,-12.3],
  // The way out to the front: x, z, and how much room there is each side
- WAY9=()=>side()?[[4.4,6.3,1],[7,6.6,1.1],[8,7.8,1.1],[8.1,9,1.1]]:S.fd?[[5.3,6.6,1],[6.5,2.6,.9],[6.6,-6.6,.95],skp()?[6.9,-8.5,1]:[6.4,-10.4,1.1]]:J().access==='wide'?[[5.3,6.6,1],[6.06,2,.5],[6.06,-6.6,.42],skp()?[6.9,-8.5,1]:[6.4,-10.4,1.1]]:[[5.3,6.6,1],[5.76,2,.42],[5.76,-8,.42],[6,-10.4,1.1]];
+ WAY9=(fd=S.fd)=>side()?[[4.4,6.3,1],[7,6.6,1.1],[8,7.8,1.1],[8.1,9,1.1]]:fd?[[5.3,6.6,1],[6.5,2.6,.9],[6.6,-6.6,.95],skp()?[6.9,-8.5,1]:[6.4,-10.4,1.1]]:J().access==='wide'?[[5.3,6.6,1],[6.06,2,.5],[6.06,-6.6,.42],skp()?[6.9,-8.5,1]:[6.4,-10.4,1.1]]:[[5.3,6.6,1],[5.76,2,.42],[5.76,-8,.42],[6,-10.4,1.1]];
 function soil9(){if(S.muck)return false;if(S.sk==null)S.sk=0;if(S.hp==null){S.aw=0;S.hp=S.dug-(hasDmp()?S.dug%3:0)}if(!hasDmp())S.hp=S.dug-S.aw;
  const last=S.dug===12,q=inDmp();
  if(q>0&&(full9()||last)){if(drv9()&&S.dm&&!S.ov)return run9(),true;const can=on3(),over=q>3,n=S.dl=S.dl||0,pw=S.haul==='power'?'power barrow':'dumper';V.digger=true;
@@ -3352,8 +3352,8 @@ const fr8=q=>{const j=J().sm?-1:q.j;fr9.forEach((g,i)=>g.visible=j===i+3);const 
 // Next door's fence down the side of the house, the boards on their grass when it's out, and the labourers with their barrows
 const fnS=grp(),fnB=grp(),fnP=[];{const pm=pale('#8d8a80');for(let k=0;k<4;k++){const p=grp(0,0,-6.4+k*1.8,fnS);box(.05,1.65,1.76,m.fence,0,.95,0,p);box(.09,.05,1.76,m.fence,0,1.8,0,p);box(.1,2,.1,pm,0,.95,-.9+0,fnS).position.z=-7.3+k*1.8;fnP.push(p)}for(let i=0;i<4;i++){const o=box(1.72,1.65,.05,m.fence,2.6,.86,-1.5-i*.1,fnB);o.rotation.x=-.13}bake(fnB)}
 const dc9_=q=>(drv9()&&q.S.crew<3)||barN()>0&&!q.S.men&&q.S.crew<3;const side9=q=>{const on=!q.side&&(q.access==='wide'||q.access==='narrow')&&!J().sm,W1=q.access==='wide'?7.15:6.5,out=!!q.S.fd&&(q.stage==='dig'||q.stage==='pour'||q.V.sd9);fnS.visible=on&&!out;fnB.visible=on&&out;fnS.position.x=fnB.position.x=W1;fenR.position.x=on?W1-6.5:0;fenR.position.z=out?3.6:0;fenR.scale.z=out?.745:1;const z=q.V.fnk;fnP.forEach((p,k)=>{const hit=z!=null&&Math.abs(z-(-6.4+k*1.8))<.9;p.rotation.z+=((hit?-.2:0)-p.rotation.z)*.2})};
-let bdG=null,bdK='';const board9=q=>{const on=!J().sm&&q.stage==='dig'&&q.S.clr===2&&!q.S.muck&&hasDmp();if(bdG)bdG.visible=on;if(!on)return;const K1=[q.j,q.S.haul,q.S.fd,q.S.sk].join();if(K1===bdK)return;bdK=K1;if(bdG)junk(bdG);bdG=grp();
- const P=WAY9().map(a=>[a[0],a[1]]),[hx,hz]=HP9(),e=P.at(-1),d9=Math.hypot(hx-e[0],hz-e[1]),gap=skp()?1.75:1.5;if(d9>gap)P.push([e[0]+(hx-e[0])*(1-gap/d9),e[1]+(hz-e[1])*(1-gap/d9)]);
+let bdG=null,bdK='';const board9=q=>{const on=!J().sm&&hasDmp()&&(q.stage==='dig'?q.S.clr===2:['pour','floor','shell','roof','inside'].includes(q.S.stage)&&q.V.gd==null),fo=q.S.fd&&['dig','pour'].includes(q.stage);if(bdG)bdG.visible=on;if(!on)return;const K1=[q.j,q.S.haul,fo,q.S.sk].join();if(K1===bdK)return;bdK=K1;if(bdG)junk(bdG);bdG=grp();
+ const P=WAY9(fo).map(a=>[a[0],a[1]]),[hx,hz]=HP9(),e=P.at(-1),d9=Math.hypot(hx-e[0],hz-e[1]),gap=skp()?1.75:1.5;if(d9>gap)P.push([e[0]+(hx-e[0])*(1-gap/d9),e[1]+(hz-e[1])*(1-gap/d9)]);
  const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const w=q.S.haul==='power'?1.12:1.75,at=d=>{let i=1;while(i<P.length-1&&L[i]<d)i++;const u=(d-L[i-1])/(L[i]-L[i-1]);return[mix(P[i-1][0],P[i][0],u),mix(P[i-1][1],P[i][1],u)]};
  const T0=q.side?.9:2.6,n=Math.round((L.at(-1)-T0)/1.2),st=(L.at(-1)-T0)/n;for(let i=0;i<n;i++){const d=T0+(i+.5)*st,a=at(d-.5),b=at(d+.5),c=at(d);const f=at(d-1.1),g=at(d+1.1),t1=Math.atan2(f[0]-c[0],f[1]-c[1]),t2=Math.atan2(c[0]-g[0],c[1]-g[1]),bn=Math.min(1,Math.abs(Math.atan2(Math.sin(t1-t2),Math.cos(t1-t2)))*1.6);ply9(w+bn*.12,st-.03+bn*.75,c[0],c[1],Math.atan2(a[0]-b[0],a[1]-b[1]),bdG,.045+(i%3)*.012,i)}bake(bdG)};
 let barM=null;const bars9=q=>{const n=!J().sm&&q.stage==='dig'&&q.S.clr===2&&!q.S.muck&&q.S.dug>0?barN():0;if(!n&&!barM)return;barM??=[0,1].map(i=>{const p=new Person({hat:i?'#f39a1e':'#f2f2ee',slv:i?'#39424d':'#7a3b2e',skin:i?'#c98f6c':'#8d5a3b',hair:'#2a1d14'}),b=barrow.clone();b.visible=true;b.children.forEach(o=>{if(o.material===m.slab)o.visible=false});scene.add(b);const d=mesh(hpG.geometry,m.soil,b,0,.56,-.2);d.scale.set(.2,.16,.22);return{p,b,d}});
